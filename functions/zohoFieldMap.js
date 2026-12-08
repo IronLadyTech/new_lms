@@ -126,6 +126,57 @@ function inferFromLeadStatus(statusRaw) {
   return { program: null, paymentStatus: null, accessTier: null, leadStatus: statusRaw };
 }
 
+/*
+ * How far along the Iron Lady path a Lead Status is. The path:
+ *   New -> Follow up -> LEP enrolled -> LEP started -> 100BM enrolled -> 100BM started
+ *       -> MBW enrolled -> MBW started
+ * A learner can also enrol straight into LEP or 100BM, so a Lead may start partway along.
+ * Used to choose between duplicate Leads of one person: the one furthest along is hers.
+ * A completed refund takes the seat away, so it ranks with Follow up.
+ */
+const PROGRAM_STEP = { lep: 100, '100bm': 200, mbw: 300 };
+
+function leadStatusRank(statusRaw) {
+  const s = (statusRaw || '').toLowerCase().replace(/[_-]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s) return 0;
+  if (/refund/.test(s) && /complete/.test(s)) return 20;
+  if (/follow\s*up/.test(s)) return 20;
+
+  let program = null;
+  if (/\bmbw\b|business warfare/.test(s)) program = 'mbw';
+  else if (/\blep\b|leadership essentials/.test(s)) program = 'lep';
+  else if (/100\s*bm|100bm|100 board/.test(s)) program = '100bm';
+
+  if (program) {
+    const base = PROGRAM_STEP[program];
+    if (/\bcomplet/.test(s)) return base + 3;
+    if (/\bstart/.test(s)) return base + 2;
+    if (/\benroll/.test(s)) return base + 1;
+    return base;
+  }
+  // Masterclass and other pre-program statuses sit between Follow up and LEP enrolled.
+  if (/\b(enroll|complet|attend)/.test(s)) return 30;
+  if (/^new\b/.test(s)) return 10;
+  return 5;
+}
+
+/**
+ * Of several Leads for one person, the one furthest along the path; a tie goes to the one
+ * changed most recently. Zoho's own order is arbitrary, so the first result is never trusted.
+ */
+function pickFurthestLead(leads = []) {
+  const list = (Array.isArray(leads) ? leads : []).filter((l) => l && l.id);
+  if (!list.length) return null;
+  const when = (l) => Date.parse(l.Modified_Time || l.modifiedTime || l.Created_Time || '') || 0;
+  const status = (l) => l.Lead_Status ?? l.status ?? '';
+  return list.reduce((best, l) => {
+    const a = leadStatusRank(status(l));
+    const b = leadStatusRank(status(best));
+    if (a !== b) return a > b ? l : best;
+    return when(l) > when(best) ? l : best;
+  });
+}
+
 function inferProgramFromLead(lead, fromStatus) {
   if (fromStatus?.program) return fromStatus.program;
 
@@ -256,6 +307,8 @@ module.exports = {
   getFieldMap,
   parseLeadEntitlements,
   inferFromLeadStatus,
+  leadStatusRank,
+  pickFurthestLead,
   readLeadStatusFromLead,
   entitlementsToLeadFields,
   readPasswordFromLead,

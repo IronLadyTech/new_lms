@@ -14,7 +14,7 @@ const batchApply = require('./zohoBatchApply');
 const ilRegistration = require('./zohoIlRegistration');
 const leadsCohort = require('./zohoLeadsCohort');
 const rosterSync = require('./zohoRosterSync');
-const { readPasswordFromLead } = require('./zohoFieldMap');
+const { readPasswordFromLead, pickFurthestLead } = require('./zohoFieldMap');
 const { FAILURES } = require('./syncAlerts');
 const reconciler = require('./zohoReconcile');
 const budget = require('./zohoBudget');
@@ -386,7 +386,8 @@ async function searchLeadByEmail(email) {
   if (!res.ok) return null;
 
   const body = await res.json();
-  return body?.data?.[0]?.id || null;
+  // Duplicate Leads share an email: hers is the one furthest along the path, not Zoho's first.
+  return pickFurthestLead(body?.data)?.id || null;
 }
 
 /** Digits-only and common India variants for Lead Phone / Mobile search. */
@@ -435,7 +436,7 @@ async function searchLeadByPhone(phone) {
     if (res.status === 204) continue;
     if (!res.ok) continue;
     const body = await res.json();
-    const id = body?.data?.[0]?.id || null;
+    const id = pickFurthestLead(body?.data)?.id || null;
     if (id) return id;
   }
   return null;
