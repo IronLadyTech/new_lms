@@ -1701,3 +1701,11 @@ exports.whatsappWebhook = onRequest({ cors: false, invoker: 'public' }, async (r
   const { handleWhatsAppWebhook } = require('./whatsappWebhook');
   await handleWhatsAppWebhook(req, res, db, admin);
 });
+
+/** Every 5 minutes: keep the WhatsApp OTP server and the phone check awake, so a login code is not a minute late. */
+exports.keepLoginWarm = onSchedule(
+  { schedule: 'every 5 minutes', region: 'us-central1', timeoutSeconds: 120, memory: '256MiB' },
+  async () => {
+    await require('./keepLoginWarm').runKeepLoginWarm();
+  }
+);
