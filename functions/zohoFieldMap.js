@@ -128,7 +128,8 @@ function inferFromLeadStatus(statusRaw) {
 
 /*
  * How far along the Iron Lady path a Lead Status is. The path:
- *   New -> Follow up -> LEP enrolled -> LEP started -> 100BM enrolled -> 100BM started
+ *   New -> Follow up -> MC enrolled -> MC completed -> LEP enrolled -> LEP started
+ *       -> LEP completed (a month after it starts) -> 100BM enrolled -> 100BM started
  *       -> MBW enrolled -> MBW started
  * A learner can also enrol straight into LEP or 100BM, so a Lead may start partway along.
  * Used to choose between duplicate Leads of one person: the one furthest along is hers.
@@ -154,8 +155,9 @@ function leadStatusRank(statusRaw) {
     if (/\benroll/.test(s)) return base + 1;
     return base;
   }
-  // Masterclass and other pre-program statuses sit between Follow up and LEP enrolled.
-  if (/\b(enroll|complet|attend)/.test(s)) return 30;
+  // Masterclass sits between Follow up and LEP enrolled: MC enrolled, then MC completed.
+  if (/\b(complet|attend)/.test(s)) return 31;
+  if (/\benroll/.test(s)) return 30;
   if (/^new\b/.test(s)) return 10;
   return 5;
 }
