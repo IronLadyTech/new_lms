@@ -1338,13 +1338,13 @@ exports.claimPhoneAccess = onCall(async (request) => {
 // every guest, so numbers not in Zoho never became Leads.
 exports.registerAppGuest = onCall({ region: 'us-central1', invoker: 'public' }, async (request) => {
   const { runRegisterAppGuest } = require('./appGuests');
-  return runRegisterAppGuest(db, { createLead: zoho.isConfigured() ? zoho.createLead : null }, request.data || {});
+  return runRegisterAppGuest(db, { createLead: zoho.isConfigured() ? zoho.createLead : null, searchLeadsByPhone: zoho.searchLeadsByPhone }, request.data || {});
 });
 
 /** App guest activity (opens, challenge, recordings) for the CMS guest list. */
 exports.trackAppGuest = onCall({ region: 'us-central1', invoker: 'public' }, async (request) => {
   const { runTrackAppGuest } = require('./appGuests');
-  return runTrackAppGuest(db, request.data || {}, { createLead: zoho.isConfigured() ? zoho.createLead : null });
+  return runTrackAppGuest(db, request.data || {}, { createLead: zoho.isConfigured() ? zoho.createLead : null, searchLeadsByPhone: zoho.searchLeadsByPhone });
 });
 
 /** First-login welcome — city / domain / B-HAG on profile (+ Zoho Lead when mapped). */
@@ -1694,4 +1694,10 @@ exports.razorpayWebhook = onRequest({ cors: false }, async (req, res) => {
     console.error('razorpayWebhook:', err);
     res.status(500).send('error');
   }
+});
+
+/** WhatsApp Cloud API webhook: Meta's Callback URL. Delivery status + STOP/START opt-outs. */
+exports.whatsappWebhook = onRequest({ cors: false, invoker: 'public' }, async (req, res) => {
+  const { handleWhatsAppWebhook } = require('./whatsappWebhook');
+  await handleWhatsAppWebhook(req, res, db, admin);
 });

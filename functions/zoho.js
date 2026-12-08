@@ -18,6 +18,7 @@ const { readPasswordFromLead, pickFurthestLead } = require('./zohoFieldMap');
 const { FAILURES } = require('./syncAlerts');
 const reconciler = require('./zohoReconcile');
 const budget = require('./zohoBudget');
+const duplicates = require('./zohoDuplicates');
 
 /* admin.firestore() is only valid once the app is initialised, which happens in
    index.js — resolved lazily so requiring this module stays side-effect free. */
@@ -370,6 +371,21 @@ async function listLeadsPage({ page = 1, perPage = 50 } = {}) {
   };
 }
 
+/** Every Lead with this email, as Zoho returns them (full records). */
+async function searchLeadsByEmail(email) {
+  const token = await getAccessToken();
+  if (!token || !email) return [];
+
+  const criteria = encodeURIComponent(`(Email:equals:${email})`);
+  const res = await zohoApiFetch(
+    `${getApiDomain()}/crm/v2/${getModule()}/search?criteria=${criteria}`,
+    { headers: { Authorization: `Zoho-oauthtoken ${token}` } }
+  );
+  if (res.status === 204 || !res.ok) return [];
+  const body = await res.json().catch(() => null);
+  return Array.isArray(body?.data) ? body.data : [];
+}
+
 async function searchLeadByEmail(email) {
   const token = await getAccessToken();
   if (!token || !email) return null;
@@ -595,7 +611,9 @@ async function getLeadById(leadId) {
 }
 
 async function getLeadByEmail(email) {
-  const leadId = await searchLeadByEmail(email);
+  // Same two calls as before (search, then fetch): the search already lists her other Leads.
+  const found = await searchLeadsByEmail(email);
+  const leadId = pickFurthestLead(found)?.id || null;
   if (!leadId) return null;
 
   const token = await getAccessToken();
@@ -607,7 +625,20 @@ async function getLeadByEmail(email) {
 
   if (!res.ok) return null;
   const body = await res.json();
-  return body?.data?.[0] || null;
+  const lead = body?.data?.[0] || null;
+  if (!lead || found.length < 2) return lead;
+
+  // Several Leads share her email: list them for CX, and (apply mode) borrow a programme's
+  // batch and dates from another of her Leads when her main Lead has none.
+  try {
+    const resolved = duplicates.resolveDuplicateLeads(found.map((l) => (l.id === lead.id ? lead : l)));
+    if (!resolved) return lead;
+    await duplicates.recordDuplicates(admin.firestore(), email, resolved);
+    return duplicates.duplicateMode() === 'apply' ? resolved.lead : lead;
+  } catch (err) {
+    console.warn(`Duplicate Lead check failed for ${email}:`, err.message);
+    return lead;
+  }
 }
 
 function credentialTimeMs(value) {
@@ -729,6 +760,15 @@ async function syncUserToZoho(db, uid, profile, options = {}) {
      * search is skipped and only the fetch is made — a third off the cost of
      * every repeat sync, which is almost all of them.
      */
+    /*
+     * The remembered Lead may be one of her duplicates (e.g. the "New" Lead the app made),
+     * while her paid Lead is another. The list says so without a Zoho call; in apply mode
+     * the account moves to her main Lead, otherwise it is only noted for CX.
+     */
+    const mainLeadId = knownLeadId ? await duplicates.staleLinkFor(db, profile.email, knownLeadId) : null;
+    const relink = !!mainLeadId && duplicates.duplicateMode() === 'apply';
+    if (mainLeadId) await duplicates.noteStaleLink(db, profile.email, uid, knownLeadId, relink);
+    if (relink) knownLeadId = null;
     const lead = knownLeadId
       ? (await getLeadById(knownLeadId)) || (await getLeadByEmail(profile.email))
       : await getLeadByEmail(profile.email);
@@ -1376,6 +1416,7 @@ module.exports = {
   getLeadById,
   searchLeadByPhone,
   searchLeadsByPhone,
+  searchLeadsByEmail,
   createLead,
   syncUserToZoho,
   syncPasswordCredentialToZoho,

@@ -12,6 +12,7 @@
  * Nothing here creates an account or signs anyone in.
  */
 const { FieldValue } = require('firebase-admin/firestore');
+const { pickFurthestLead } = require('./zohoFieldMap');
 
 const COLLECTION = 'app_guests';
 
@@ -147,6 +148,16 @@ const LEAD_RETRY_MS = 24 * 3600 * 1000;
 async function createGuestLead(key, name, deps) {
   const triedAt = new Date();
   try {
+    // Her number may have reached Zoho since she signed in (a Master Class form, CX typing it):
+    // look once more, and use that Lead instead of making a second one.
+    if (deps.searchLeadsByPhone) {
+      const existing = await deps.searchLeadsByPhone(`+91${key}`).catch(() => null);
+      if (existing === null) return { leadTriedAt: triedAt, leadError: 'Could not check Zoho for an existing Lead' };
+      if (existing.length) {
+        const main = pickFurthestLead(existing.map((l) => ({ ...l, Lead_Status: l.status })));
+        return { zohoLeadId: main.id, inZoho: true, leadCreatedByApp: false, leadStatus: main.status || '', leadTriedAt: triedAt, leadError: null };
+      }
+    }
     const leadId = await deps.createLead({
       ...splitName(name),
       Mobile: `+91${key}`,
