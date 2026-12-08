@@ -349,10 +349,10 @@ async function resolvePhoneAccess(db, phoneRaw, deps) {
     { merge: true }
   );
 
-  let cmsBatchId = null;
-  if (cmsEnroll) {
-    cmsBatchId = await applyCmsEnrollmentOverlay(db, authUser.uid, cmsEnroll);
-  }
+  // A CMS test seat must not run after a real IL Users enrolment. The overlay
+  // wrote programAccess as a single LEP map, which replaced MBW and 100BM on
+  // the learner's account at every phone login.
+  const cmsBatchId = null;
 
   const token = await admin.auth().createCustomToken(authUser.uid);
   return {
@@ -495,9 +495,23 @@ async function claimPhoneAccess(db, idToken, deps) {
   } catch {
     return { ok: false, reason: 'Your code has expired. Go back and request a new one.' };
   }
-  const phone = normalizePhoneE164(decoded.phone_number);
-  if (!phone || decoded.firebase?.sign_in_provider !== 'phone') {
-    return { ok: false, reason: 'Verify your number with the SMS code first.' };
+  const provider = decoded.firebase?.sign_in_provider;
+  let phone = provider === 'phone' ? normalizePhoneE164(decoded.phone_number) : null;
+  if (provider === 'custom') {
+    /*
+     * WhatsApp code: the OTP server checks the code, then signs her in (custom token) as the
+     * Firebase account that HOLDS that number. So the number on that account's own Auth record
+     * is a number she has just proven — read from the record, never from anything the app sends.
+     */
+    try {
+      const record = await (deps.getAuthUser || ((uid) => admin.auth().getUser(uid)))(decoded.uid);
+      phone = normalizePhoneE164(record?.phoneNumber);
+    } catch {
+      phone = null;
+    }
+  }
+  if (!phone) {
+    return { ok: false, reason: 'Verify your number with the code first.' };
   }
   return resolvePhoneAccess(db, phone, deps);
 }
