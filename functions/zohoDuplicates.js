@@ -78,6 +78,39 @@ function resolveDuplicateLeads(leads = []) {
   return { main, others, lead, filled: filledPrograms, conflicts };
 }
 
+/** Where a Lead keeps her web-LMS password, and when it was last set. */
+const PASSWORD_FIELDS = ['LMS_Password', 'Password', 'IL_Password', 'Login_Password'];
+const PASSWORD_STAMP = 'LMS_Password_Updated_At';
+
+function stampMs(lead) {
+  const ms = lead && lead[PASSWORD_STAMP] ? new Date(lead[PASSWORD_STAMP]).getTime() : 0;
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+/**
+ * Her web-LMS login (email + password) must not change because a different Lead became
+ * the main one. The password is read from whichever of her Leads had it set most recently
+ * — the same "newest wins" rule the LMS already uses against its own copy. With no dated
+ * password on any Lead, the main Lead's fields are left exactly as they are.
+ * @returns `lead` itself, or a copy carrying the newest Lead's password fields
+ */
+function withNewestPassword(lead, leads = [], extraPasswordField = null) {
+  if (!lead) return lead;
+  const fields = [...new Set([extraPasswordField, ...PASSWORD_FIELDS].filter(Boolean))];
+  const hasPassword = (l) => fields.some((f) => filled(l[f]));
+  const newest = (leads || [])
+    .filter((l) => l && hasPassword(l) && stampMs(l) > 0)
+    .sort((a, b) => stampMs(b) - stampMs(a))[0];
+  if (!newest || String(newest.id) === String(lead.id) || stampMs(newest) <= stampMs(lead)) return lead;
+  const out = { ...lead };
+  fields.forEach((f) => {
+    if (filled(newest[f])) out[f] = newest[f];
+    else delete out[f];
+  });
+  out[PASSWORD_STAMP] = newest[PASSWORD_STAMP];
+  return out;
+}
+
 function emailKey(email) {
   return String(email || '').trim().toLowerCase().replace(/\//g, '_');
 }
@@ -146,6 +179,7 @@ module.exports = {
   PROGRAM_FIELD_GROUPS,
   duplicateMode,
   resolveDuplicateLeads,
+  withNewestPassword,
   duplicateReport,
   recordDuplicates,
   staleLinkFor,

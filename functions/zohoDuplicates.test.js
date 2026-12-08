@@ -146,3 +146,27 @@ test('guest: old callers without the check still create the Lead', async () => {
   const out = await createGuestLead('9876543210', 'Priya', { createLead: async () => 'L9' });
   assert.strictEqual(out.zohoLeadId, 'L9');
 });
+
+test('web password: main Lead keeps its own when it is the newest or the only dated one', () => {
+  const main = { id: 'A', LMS_Password: 'mainpw', LMS_Password_Updated_At: '2026-11-10T10:00:00+05:30' };
+  const other = { id: 'B', LMS_Password: 'oldpw', LMS_Password_Updated_At: '2026-01-01T10:00:00+05:30' };
+  assert.strictEqual(dup.withNewestPassword(main, [main, other]), main);
+  assert.strictEqual(dup.withNewestPassword(main, [main, { id: 'C', LMS_Password: 'undated' }]), main);
+});
+
+test('web password: a newer password on another of her Leads is the one read', () => {
+  const main = { id: 'A', Lead_Status: 'MBW Started', LMS_Password: 'stale', LMS_Password_Updated_At: '2026-01-01T10:00:00+05:30' };
+  const other = { id: 'B', LMS_Password: 'current', LMS_Password_Updated_At: '2026-11-10T10:00:00+05:30' };
+  const out = dup.withNewestPassword(main, [main, other]);
+  assert.strictEqual(out.LMS_Password, 'current');
+  assert.strictEqual(out.LMS_Password_Updated_At, other.LMS_Password_Updated_At);
+  assert.strictEqual(out.id, 'A');
+  assert.strictEqual(out.Lead_Status, 'MBW Started');
+  assert.strictEqual(main.LMS_Password, 'stale', 'the main Lead object is not changed');
+});
+
+test('web password: main Lead has none, her other Lead has the dated one', () => {
+  const main = { id: 'A', Lead_Status: 'LEP Started' };
+  const other = { id: 'B', LMS_Password: 'current', LMS_Password_Updated_At: '2026-11-10T10:00:00+05:30' };
+  assert.strictEqual(dup.withNewestPassword(main, [main, other]).LMS_Password, 'current');
+});

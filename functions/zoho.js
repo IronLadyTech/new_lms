@@ -631,10 +631,13 @@ async function getLeadByEmail(email) {
   // Several Leads share her email: list them for CX, and (apply mode) borrow a programme's
   // batch and dates from another of her Leads when her main Lead has none.
   try {
-    const resolved = duplicates.resolveDuplicateLeads(found.map((l) => (l.id === lead.id ? lead : l)));
+    const all = found.map((l) => (l.id === lead.id ? lead : l));
+    const resolved = duplicates.resolveDuplicateLeads(all);
     if (!resolved) return lead;
     await duplicates.recordDuplicates(admin.firestore(), email, resolved);
-    return duplicates.duplicateMode() === 'apply' ? resolved.lead : lead;
+    const picked = duplicates.duplicateMode() === 'apply' ? resolved.lead : lead;
+    // In both modes: her email + password login follows the newest password on any of her Leads.
+    return duplicates.withNewestPassword(picked, all, process.env.ZOHO_FIELD_PASSWORD || null);
   } catch (err) {
     console.warn(`Duplicate Lead check failed for ${email}:`, err.message);
     return lead;
