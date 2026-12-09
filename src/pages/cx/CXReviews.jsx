@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ClipboardCheck, RefreshCw } from 'lucide-react';
+import { ClipboardCheck, Download, RefreshCw } from 'lucide-react';
 import { useProgramAdapter } from '../../hooks/useProgramAdapter';
 import { useCxData } from '../../hooks/useCxData';
 import { useCxReviewQueue, PAGE_SIZE as QUEUE_PAGE_SIZE } from '../../hooks/useCxReviewQueue';
@@ -8,6 +8,7 @@ import { getProgramLabel } from '../../data/programTypes';
 import { isLearnerActionRequired, getSubmissionReviewDisplay } from '../../utils/submissionReview';
 import { SUBMISSION_STATUS } from '../../services/mbwService';
 import { sendTaskReminder } from '../../services/notificationService';
+import { exportTaskFiles, LEP_PHOTO_TASK_ID } from '../../services/taskExportService';
 import PageHeader from '../../components/ui/PageHeader';
 import EmptyState from '../../components/ui/EmptyState';
 import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
@@ -66,6 +67,28 @@ export default function CXReviews() {
   const [remindingId, setRemindingId] = useState(null);
   const [remindResult, setRemindResult] = useState({});
   const [batchFilter, setBatchFilter] = useState('all');
+  const [photoExport, setPhotoExport] = useState({ busy: false, note: '' });
+
+  /** LEP: all photos uploaded before Day 1 for the chosen batch, as one zip named by learner. */
+  const downloadBatchPhotos = async () => {
+    setPhotoExport({ busy: true, note: 'Collecting photos. This can take a minute for a large batch…' });
+    try {
+      const res = await exportTaskFiles({
+        program: 'lep',
+        taskId: LEP_PHOTO_TASK_ID,
+        batchId: batchFilter === 'all' ? '' : batchFilter,
+      });
+      if (!res.ok || !res.url) {
+        setPhotoExport({ busy: false, note: res.reason || 'No photos could be collected.' });
+        return;
+      }
+      window.location.assign(res.url);
+      const skipped = res.skipped ? ` ${res.skipped} could not be read.` : '';
+      setPhotoExport({ busy: false, note: `Downloading ${res.count} photo${res.count === 1 ? '' : 's'}.${skipped}` });
+    } catch (e) {
+      setPhotoExport({ busy: false, note: e?.message || 'The download could not be prepared.' });
+    }
+  };
   const [queueFilter, setQueueFilter] = useState('all');
 
   const {
@@ -185,17 +208,37 @@ export default function CXReviews() {
         subtitle="Filter by batch or status, open a submission, and send feedback when improvement is needed."
         icon={ClipboardCheck}
         actions={
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={refresh}
-            disabled={loading}
-          >
-            <RefreshCw size={14} aria-hidden="true" />
-            Refresh
-          </button>
+          <>
+            {program === 'lep' && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={downloadBatchPhotos}
+                disabled={photoExport.busy}
+                title="All photos learners uploaded before Day 1, for the batch selected below, named by learner"
+              >
+                <Download size={14} aria-hidden="true" />
+                {photoExport.busy ? 'Preparing…' : batchFilter === 'all' ? 'Download all photos' : 'Download batch photos'}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={refresh}
+              disabled={loading}
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              Refresh
+            </button>
+          </>
         }
       />
+
+      {photoExport.note && (
+        <p role="status" aria-live="polite" style={{ fontSize: 'var(--text-sm)', margin: '0 0 var(--space-md)' }}>
+          {photoExport.note}
+        </p>
+      )}
 
       {error && (
         <p className="cx-error" role="alert">
