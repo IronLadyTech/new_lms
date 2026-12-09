@@ -9,6 +9,8 @@ import {
   tableTotals,
   templateRequirements,
 } from '../../../data/formTemplates/registry';
+import { groupsForWizardStep } from '../../../data/formTemplates/brandVideoScriptTemplate';
+import BrandVideoScriptPreview from './BrandVideoScriptPreview';
 import { changedTemplateCells } from '../../../utils/submissionVersions';
 import {
   clearTemplateDraft,
@@ -297,10 +299,13 @@ export default function FormTemplateEditor({
   };
   const [saving, setSaving] = useState(false);
   const [validationError, setValidationError] = useState('');
+  const wizardSteps = definition?.wizardSteps;
+  const [wizardIndex, setWizardIndex] = useState(0);
 
   useEffect(() => {
     setFields(startingFields());
     setValidationError('');
+    setWizardIndex(0);
     noteDraft(readTemplateDraft(draftKey)?.savedAt || null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateId, task.id, submission?.templateData, draftKey]);
@@ -332,6 +337,12 @@ export default function FormTemplateEditor({
     () => (definition?.fields || []).some((field) => field.type === 'table'),
     [definition]
   );
+  const visibleGroups = useMemo(() => {
+    if (!wizardSteps?.length) return groups;
+    return groupsForWizardStep(groups, wizardSteps[wizardIndex]);
+  }, [groups, wizardSteps, wizardIndex]);
+  const activeWizard = wizardSteps?.[wizardIndex];
+  const lastWizard = wizardSteps?.length ? wizardIndex >= wizardSteps.length - 1 : true;
 
   const updateField = (key, value) => {
     setFields((prev) => {
@@ -455,20 +466,70 @@ export default function FormTemplateEditor({
 
   const showGuidance = !locked && guidance && canSubmit && requirements.items.length > 0;
 
+  const showScriptPreview = definition.scriptPreview && !locked;
+
   return (
     <div
-      className={`mbw-submission mbw-form-template${locked ? ' mbw-form-template--locked' : ''}`}
+      className={`mbw-submission mbw-form-template${locked ? ' mbw-form-template--locked' : ''}${showScriptPreview ? ' mbw-form-template--script-preview' : ''}`}
     >
       <p className="mbw-task__hint">
         {task.description || 'Complete every block below before submitting.'}
       </p>
 
-      {groups.map((group) => (
+      <div className="mbw-form-template__layout">
+      <div className="mbw-form-template__main">
+      {wizardSteps?.length ? (
+        <nav className="mbw-form-wizard" aria-label="Video script steps">
+          <ol className="mbw-form-wizard__steps">
+            {wizardSteps.map((step, i) => (
+              <li
+                key={step.step}
+                className={
+                  i === wizardIndex
+                    ? 'mbw-form-wizard__step is-active'
+                    : i < wizardIndex
+                      ? 'mbw-form-wizard__step is-done'
+                      : 'mbw-form-wizard__step'
+                }
+              >
+                <span className="mbw-form-wizard__num">{step.step}</span>
+                <span className="mbw-form-wizard__title">{step.title}</span>
+              </li>
+            ))}
+          </ol>
+          {activeWizard?.hint ? <p className="mbw-form-wizard__hint muted">{activeWizard.hint}</p> : null}
+        </nav>
+      ) : null}
+
+      {visibleGroups.map((group) => (
         <section key={group.section} className="mbw-form-template__section">
           <h3 className="mbw-form-template__section-title">{group.section}</h3>
           {group.fields.map(renderField)}
         </section>
       ))}
+
+      {wizardSteps?.length && !locked && !lastWizard ? (
+        <div className="mbw-form-wizard__actions">
+          <button
+            type="button"
+            className="btn btn-primary mbw-form-wizard__continue"
+            onClick={() => setWizardIndex((i) => Math.min(i + 1, wizardSteps.length - 1))}
+          >
+            Save &amp; continue
+          </button>
+        </div>
+      ) : null}
+
+      {wizardSteps?.length && definition.proTip && (lastWizard || locked) ? (
+        <p className="mbw-form-wizard__protip">
+          <strong>Pro tip:</strong> {definition.proTip}
+        </p>
+      ) : null}
+
+      </div>
+
+      {showScriptPreview ? <BrandVideoScriptPreview fields={fields} /> : null}
+      </div>
 
       {showGuidance && (
         <ul className="template-reqs" aria-label="Requirements">

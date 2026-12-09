@@ -20,17 +20,25 @@ export const BM100_GATE_TYPES = {
 };
 
 export const BM100_PROGRAM_SECTIONS = [
+  /* Preparation: the 27 Principles and 5 Rituals videos. Open to everyone, gates nothing. */
+  {
+    id: 'preparation',
+    title: 'Preparation',
+    subtitle: '2 videos · before Week 1',
+    usesTaskEngine: true,
+    gate: null,
+  },
   {
     id: 'onboarding',
     title: 'Onboarding',
-    subtitle: '2 lessons · before Week 1',
+    subtitle: '3 lessons · before Week 1',
     usesTaskEngine: true,
     gate: null,
   },
   {
     id: 'phase-1-foundation',
     title: 'Phase 1 — Foundation',
-    subtitle: '8 lessons · Wk1–Wk8',
+    subtitle: '7 lessons · Wk2–Wk8',
     usesTaskEngine: true,
     gate: { type: BM100_GATE_TYPES.PREPARATION, requiresSectionId: 'onboarding' },
     lockedMessage: 'Complete Onboarding to unlock Phase 1.',

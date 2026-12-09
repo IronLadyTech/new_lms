@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import provisioning from './zohoProvisioning.js';
 
-const { matchesStoredCredential } = provisioning;
+const { matchesStoredCredential, mergeProvisioningRecord, parseEntitlementsFromRecord } =
+  provisioning;
 
 /*
  * IL_Users holds the learner's credential twice while old Moodle is live:
@@ -14,6 +15,22 @@ const { matchesStoredCredential } = provisioning;
  * sync. Preferring LMS_Password meant a stale value won and the learner was
  * told their password did not match.
  */
+describe('mergeProvisioningRecord — Lead id vs IL_Users id', () => {
+  it('does not store IL_Users record id as zohoLeadId', () => {
+    const lead = {
+      id: '5884718000000999001',
+      Email: 'priya@example.com',
+      Lead_Status: 'LEP Enrolled',
+    };
+    const ilUser = { id: '124989000126541162', Email: 'priya@example.com' };
+    const record = mergeProvisioningRecord(lead, ilUser, {});
+    const ent = parseEntitlementsFromRecord(record);
+    expect(record.id).toBe('5884718000000999001');
+    expect(record.ilUserRecordId).toBe('124989000126541162');
+    expect(ent.zohoLeadId).toBe('5884718000000999001');
+  });
+});
+
 describe('matchesStoredCredential', () => {
   it('accepts the password when both fields agree', () => {
     const user = { LMS_Password: 'Same123-xX', Password: 'Same123-xX' };
@@ -234,6 +251,44 @@ describe('applyEntitlements — refunds', () => {
  * Members, but the LMS read only Lead Status — which named 100BM — so she
  * showed as LEP-only and the 100BM card offered "View program".
  */
+describe('applyEntitlements — welcome fields from Lead', () => {
+  const apply = async (record, profile = {}) => {
+    const written = [];
+    const db = {
+      collection: () => ({
+        doc: () => ({
+          get: async () => ({ data: () => profile }),
+          update: async (u) => written.push(u),
+          set: async (u) => written.push(u),
+        }),
+        where: () => ({ limit: () => ({ get: async () => ({ empty: true, docs: [] }) }) }),
+        get: async () => ({ empty: true, docs: [] }),
+      }),
+    };
+    await provisioning.applyEntitlements(db, 'u1', record, profile);
+    return written[0] || {};
+  };
+
+  it('maps Industry_Field_of_Work onto profile.domain for the welcome screen', async () => {
+    const u = await apply({
+      Email: 'swati@example.com',
+      Industry_Field_of_Work: 'Operations and Admin',
+    });
+    expect(u.domain).toBe('Operations and Admin');
+    expect(u.leadershipRole).toBe('Operations and Admin');
+    expect(u.zohoLead.Industry_Field_of_Work).toBe('Operations and Admin');
+  });
+
+  it('maps Total Years Of Experience onto profile.experience', async () => {
+    const u = await apply({
+      Email: 'swati@example.com',
+      Total_Years_Of_Experience: '18',
+    });
+    expect(u.experience).toBe('18 years');
+    expect(u.zohoLead.Total_Years_Of_Experience).toBe('18');
+  });
+});
+
 describe('applyEntitlements — programmes named on IL_Users', () => {
   const apply = async (record, profile = {}) => {
     const written = [];

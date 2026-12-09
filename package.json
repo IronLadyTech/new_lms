@@ -13,6 +13,9 @@
     "test:e2e:ui": "playwright test --ui",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "deploy:functions:welcome": "firebase deploy --only functions:updateMyWelcomeProfile,functions:refreshMyAccess --project lmsironlady",
+    "deploy:functions:razorpay": "firebase deploy --only functions:createRazorpayOrder,functions:verifyRazorpayPayment --project lmsironlady",
+    "deploy:functions": "firebase deploy --only functions --project lmsironlady",
     "test:rules": "firebase emulators:exec --only firestore,auth --project lmsironlady-rules-test \"vitest run --config vitest.rules.config.js\"",
     "loadtest:seed": "node load-test/seed.js",
     "loadtest": "playwright test --config playwright.load.config.js performance",
@@ -27,7 +30,11 @@
     "images": "node scripts/optimizeImages.mjs",
     "report:pdf": "node scripts/makeReportPdf.mjs",
     "report:brief": "node scripts/makeReportPdf.mjs --brief",
-    "audit:reach": "node load-test/reachabilityAudit.js"
+    "audit:reach": "node load-test/reachabilityAudit.js",
+    "sync:tasks": "npx jiti scripts/sync-program-tasks.mjs",
+    "fetch:stitch:brand-script": "node scripts/fetch-stitch-brand-script.mjs",
+    "fetch:stitch:core-story": "node scripts/fetch-stitch-core-story.mjs",
+    "fetch:stitch:all": "node scripts/fetch-stitch-brand-script.mjs && node scripts/fetch-stitch-core-story.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.0",
@@ -53,6 +60,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "@vitest/coverage-v8": "^4.1.10",
     "firebase-admin": "^13.10.0",
+    "jiti": "^2.4.2",
     "jsdom": "^29.1.1",
     "prettier": "^3.9.6",
     "sharp": "^0.35.3",

@@ -376,7 +376,7 @@ export default function useBm100TaskEngine(userId) {
 
       if (task.type === TASK_TYPES.WATCH_ONLY) {
         return {
-          message: 'Submitted!',
+          message: 'Marked as watched',
           reviewRequired: false,
           taskId,
         };

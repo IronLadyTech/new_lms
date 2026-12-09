@@ -32,7 +32,7 @@ import { taskActionLabel } from '../lessons/lessonContext';
 import { taskTypeIcon } from '../mbw/program/taskTypeIcons';
 import { getTaskKindLabel } from '../../utils/taskKindLabel';
 import TemplateReadOnly from '../mbw/TemplateReadOnly';
-import { getFormTemplate } from '../../data/formTemplates/registry';
+import { TEMPLATE_IDS, getFormTemplate } from '../../data/formTemplates/registry';
 import { actionLinks } from '../../utils/lessonResources';
 import {
   templateDraftKey,
@@ -42,6 +42,9 @@ import {
   readTemplateDraft,
 } from '../../utils/templateDrafts';
 import useMediaQuery from '../../hooks/useMediaQuery';
+import { useCoreStoryAppLayout } from '../../hooks/useCoreStoryAppLayout';
+
+const CORE_STORY_MOBILE_MQ = '(max-width: 719px)';
 
 /* Answers the browser can keep a draft of: text a learner types, never a file. */
 const DRAFTABLE = new Set([TASK_TYPES.EDITABLE_TEMPLATE, TASK_TYPES.TEXT, TASK_TYPES.LINK]);
@@ -116,6 +119,11 @@ function SubmissionBody({
   templateDraftKey: draftKey = '',
   templateOnDraftChange,
   templateOnDiscard,
+  lessonVideoUrl = '',
+  watchPercent = 0,
+  watchThreshold = 0.9,
+  onWatchProgress,
+  onWatchMarkComplete,
 }) {
   if (showSubmittedPreview) {
     return (
@@ -175,6 +183,11 @@ function SubmissionBody({
               canSubmit={false}
               onSave={onSaveTemplate}
               locked
+              lessonVideoUrl={lessonVideoUrl}
+              watchPercent={watchPercent}
+              watchThreshold={watchThreshold}
+              onWatchProgress={onWatchProgress}
+              onWatchMarkComplete={onWatchMarkComplete}
             />
           ) : (
             <TemplateReadOnly templateData={submission.templateData} task={task} />
@@ -192,6 +205,11 @@ function SubmissionBody({
             draftKey={draftKey}
             onDraftChange={templateOnDraftChange}
             onDiscard={templateOnDiscard}
+            lessonVideoUrl={lessonVideoUrl}
+            watchPercent={watchPercent}
+            watchThreshold={watchThreshold}
+            onWatchProgress={onWatchProgress}
+            onWatchMarkComplete={onWatchMarkComplete}
           />
         ))}
       {task.type === TASK_TYPES.FILE_UPLOAD && (
@@ -344,7 +362,31 @@ export default function BM100TaskContent({
       : [];
   const showExtraTemplates =
     task.type !== TASK_TYPES.FILE_UPLOAD && program.getTaskTemplates(task.id, task).length > 0;
-  const primary = getPrimaryStatus(status, isComplete);
+  /*
+   * A watch-only lesson (27 Principles, 5 Rituals) is something to learn from,
+   * not work to hand in: it has no submission panel and reads as watched or not.
+   */
+  const isWatchOnly = task.type === TASK_TYPES.WATCH_ONLY;
+  const isBrandVideoScriptTask = task.templateId === TEMPLATE_IDS.BRAND_VIDEO_SCRIPT;
+  const isCoreStoryTask = task.templateId === TEMPLATE_IDS.CORE_BRAND_STORY;
+  const coreStoryMobile = useMediaQuery(CORE_STORY_MOBILE_MQ);
+  const coreStoryAppLayout = useCoreStoryAppLayout();
+  const isCoreStoryImmersive = isCoreStoryTask && (coreStoryMobile || coreStoryAppLayout);
+  const isImmersiveTemplateTask = isBrandVideoScriptTask || isCoreStoryImmersive;
+  const watchedDone = isWatchOnly && Boolean(isComplete || submission?.watchCompleted);
+  const primary =
+    !isWatchOnly || locked
+      ? getPrimaryStatus(status, isComplete)
+      : watchedDone
+        ? { label: 'Watched', tone: 'done' }
+        : { label: 'Not watched yet', tone: 'open' };
+  // A watch-only lesson has no 'Your work' tab; never leave the learner on it.
+  useEffect(() => {
+    if (isWatchOnly && tab === 'work') setTab('overview');
+  }, [isWatchOnly, tab]);
+  useEffect(() => {
+    if (isImmersiveTemplateTask && isLesson) setTab('work');
+  }, [task.id, isImmersiveTemplateTask, isLesson]);
   const showSubmittedPreview =
     Boolean(submission) &&
     isComplete &&
@@ -466,6 +508,11 @@ export default function BM100TaskContent({
     templateDraftKey: lessonContext && lessonCanSubmit ? draftKeyForTask : '',
     templateOnDraftChange: lessonContext ? setDraftSavedAt : undefined,
     templateOnDiscard: editing ? discardEdit : undefined,
+    lessonVideoUrl: isCoreStoryImmersive ? playableVideoUrl : '',
+    watchPercent: taskState.watchPercent,
+    watchThreshold: threshold,
+    onWatchProgress: (pct) => onWatchProgress(task.id, pct),
+    onWatchMarkComplete: handleWatchComplete,
   };
 
   /*
@@ -538,8 +585,8 @@ export default function BM100TaskContent({
   /*
    * A lesson reads in one order: where you are, what the lesson is, the video
    * or reading, the task, then your work. The player used to come before the
-   * title, which opened a submitted assignment on its own history. LEP takes
-   * the new order; 100BM keeps the player first, as it always has.
+   * title, which opened a submitted assignment on its own history. LEP and
+   * 100BM both read title first, then the player.
    */
   const lessonHeader = (
     <header className="mbw-task__header mbw-task__header--lesson">
@@ -570,9 +617,7 @@ export default function BM100TaskContent({
             {`${getTaskKindLabel(task.type)} · ${actionLabel}`}
           </span>
         )}
-        <span className={`mbw-status-pill mbw-status-pill--${primary.tone}`}>
-          {primary.label}
-        </span>
+        <span className={`mbw-status-pill mbw-status-pill--${primary.tone}`}>{primary.label}</span>
       </div>
     </header>
   );
@@ -593,22 +638,48 @@ export default function BM100TaskContent({
 
   if (isLesson) {
     return (
-      <div className={`mbw-task mbw-task--lesson${lessonContext ? ' mbw-task--lep' : ''}`}>
+      <div
+        className={`mbw-task mbw-task--lesson${lessonContext ? ' mbw-task--lep' : ''}${isBrandVideoScriptTask ? ' mbw-task--brand-video-script' : ''}${isCoreStoryImmersive ? ' mbw-task--core-story-practice' : ''}`}
+      >
         {lessonCrumb}
         {showInlineSuccess && successBanner && (
           <div className="alert alert-success mbw-task__success">{successBanner}</div>
         )}
         {locked && lockedAlert}
-        {lessonContext ? (
+        {!isImmersiveTemplateTask ? lessonHeader : (
+          <h1 className="sr-only">{task.title}</h1>
+        )}
+        {/* A video lesson says what it is about before it plays. */}
+        {isWatchOnly && !locked && task.description && (
+          <section className="mbw-task__panel mbw-task__intro" aria-labelledby="lesson-about-title">
+            <h2 id="lesson-about-title" className="mbw-task__panel-title">
+              About this video
+            </h2>
+            <p className="mbw-task__desc">{task.description}</p>
+          </section>
+        )}
+        {isBrandVideoScriptTask ? (
           <>
-            {lessonHeader}
-            {lessonMedia}
+            {videoBlock ? (
+              <section
+                className="brand-video-session-player lesson-video"
+                aria-labelledby="brand-video-session-player-title"
+              >
+                <header className="brand-video-session-player__head">
+                  <h2 id="brand-video-session-player-title" className="brand-video-session-player__title">
+                    Session 1 — watch first
+                  </h2>
+                  <p className="muted brand-video-session-player__sub">
+                    Then build your Core Brand Video Script in the steps below.
+                  </p>
+                </header>
+                {videoBlock}
+              </section>
+            ) : null}
+            {documentBlock}
           </>
         ) : (
-          <>
-            {lessonMedia}
-            {lessonHeader}
-          </>
+          lessonMedia
         )}
 
         {!locked && !showVideo && task.requiresWatch && !watched && (
@@ -621,7 +692,7 @@ export default function BM100TaskContent({
 
         {!locked && (
           <>
-            {!stacked && (
+            {!stacked && !isImmersiveTemplateTask && (
               <div className="mbw-task__tabs" role="tablist" aria-label="Lesson sections">
                 <button
                   type="button"
@@ -634,17 +705,19 @@ export default function BM100TaskContent({
                 >
                   Overview
                 </button>
-                <button
-                  type="button"
-                  role="tab"
-                  id={`${program.key}-tab-work`}
-                  aria-selected={tab === 'work'}
-                  aria-controls={`${program.key}-panel-work`}
-                  className={`mbw-task__tab${tab === 'work' ? ' is-active' : ''}`}
-                  onClick={() => setTab('work')}
-                >
-                  Your work
-                </button>
+                {!isWatchOnly && (
+                  <button
+                    type="button"
+                    role="tab"
+                    id={`${program.key}-tab-work`}
+                    aria-selected={tab === 'work'}
+                    aria-controls={`${program.key}-panel-work`}
+                    className={`mbw-task__tab${tab === 'work' ? ' is-active' : ''}`}
+                    onClick={() => setTab('work')}
+                  >
+                    Your work
+                  </button>
+                )}
                 {hasCourseTab && (
                   <button
                     type="button"
@@ -661,7 +734,7 @@ export default function BM100TaskContent({
               </div>
             )}
 
-            {(stacked || tab === 'overview') && (
+            {(stacked || tab === 'overview') && !isImmersiveTemplateTask && (
               <section
                 className="mbw-task__panel"
                 {...(stacked
@@ -672,8 +745,8 @@ export default function BM100TaskContent({
                       'aria-labelledby': `${program.key}-tab-overview`,
                     })}
               >
-                <h2 className="mbw-task__panel-title">About this task</h2>
-                {task.description ? (
+                {!isWatchOnly && <h2 className="mbw-task__panel-title">About this task</h2>}
+                {isWatchOnly ? null : task.description ? (
                   <p className="mbw-task__desc">{task.description}</p>
                 ) : (
                   <p className="mbw-task__desc muted">
@@ -688,7 +761,11 @@ export default function BM100TaskContent({
               </section>
             )}
 
-            {(stacked || tab === 'work') && (
+            {isWatchOnly && (stacked || tab === 'overview') && (
+              <WatchOnly task={task} submission={watchedDone ? { watchCompleted: true } : null} />
+            )}
+
+            {!isWatchOnly && (stacked || tab === 'work') && (
               <section
                 className={`mbw-task__panel mbw-task__submission${lessonContext ? ' lesson-work' : ''}`}
                 data-lesson-work={lessonContext ? '' : undefined}
@@ -703,19 +780,27 @@ export default function BM100TaskContent({
               >
                 {lessonContext ? (
                   <>
-                    <div className="lesson-work__head">
-                      <h2 className="mbw-task__panel-title">Your submission</h2>
-                      {versionCount > 0 && (
-                        <span className="lesson-work__version">
-                          {editing ? `v${versionCount} → v${versionCount + 1}` : `v${versionCount}`}
-                        </span>
-                      )}
-                      {workSubmittedLabel && !editing && (
-                        <span className="lesson-work__when">{workSubmittedLabel}</span>
-                      )}
-                      {lessonCanSubmit && draftSavedAt && <DraftSavedNote savedAt={draftSavedAt} />}
-                    </div>
-                    <div className="lesson-work__body">
+                    {!isImmersiveTemplateTask ? (
+                      <div className="lesson-work__head">
+                        <h2 className="mbw-task__panel-title">Your submission</h2>
+                        {versionCount > 0 && (
+                          <span className="lesson-work__version">
+                            {editing
+                              ? `v${versionCount} → v${versionCount + 1}`
+                              : `v${versionCount}`}
+                          </span>
+                        )}
+                        {workSubmittedLabel && !editing && (
+                          <span className="lesson-work__when">{workSubmittedLabel}</span>
+                        )}
+                        {lessonCanSubmit && draftSavedAt && (
+                          <DraftSavedNote savedAt={draftSavedAt} />
+                        )}
+                      </div>
+                    ) : null}
+                    <div
+                      className={`lesson-work__body${isBrandVideoScriptTask ? ' lesson-work__body--brand-video' : ''}${isCoreStoryImmersive ? ' lesson-work__body--core-story' : ''}`}
+                    >
                       {editing && (
                         <div className="lesson-work__banner" role="status">
                           <PenLine size={18} aria-hidden="true" />

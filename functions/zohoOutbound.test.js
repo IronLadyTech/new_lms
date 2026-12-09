@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import zoho from './zoho.js';
 
-const { profileToLeadFields } = zoho;
+const { profileToLeadFields, welcomeFieldsToLeadPayload, toZohoLeadDate } = zoho;
 
 /**
  * What the LMS writes back to a Zoho lead.
@@ -154,6 +154,91 @@ describe('zoho datetime', () => {
  * into Enrolled_Courses — accurate, and no use at all to whoever opens the lead
  * in Zoho.
  */
+describe('welcome batch → Zoho lead dates', () => {
+  it('sends LEP_Batch text for day1 (dates optional via env)', () => {
+    const payload = welcomeFieldsToLeadPayload({ day1Date: '2026-10-31' });
+    expect(payload.LEP_Batch).toBe('31/10/2026 - 30/11/2026');
+    expect(payload.LEP_Reg_Date).toBeUndefined();
+    const prev = process.env.ZOHO_WELCOME_WRITE_COHORT_DATES;
+    process.env.ZOHO_WELCOME_WRITE_COHORT_DATES = '1';
+    const withDates = welcomeFieldsToLeadPayload({ day1Date: '2026-10-31' });
+    process.env.ZOHO_WELCOME_WRITE_COHORT_DATES = prev;
+    expect(withDates.LEP_Reg_Date).toBe('2026-10-31');
+    expect(withDates.LEP_End_Date).toBe('2026-11-30');
+    expect(withDates.LEP_Reg_Date).not.toContain('T');
+  });
+
+  it('toZohoLeadDate normalises ISO date strings', () => {
+    expect(toZohoLeadDate('2026-10-28')).toBe('2026-10-28');
+    expect(toZohoLeadDate('2026-10-28T12:00:00.000Z')).toBe('2026-10-28');
+  });
+});
+
+describe('LEP balance payment → Zoho lead fields', () => {
+  const { lepBalancePaymentToLeadPayload } = require('./lepZohoPayment');
+
+  it('maps balance txn, amount, batch from day1, and Lead_Status', () => {
+    const payload = lepBalancePaymentToLeadPayload({
+      day1Date: '2026-10-31',
+      paymentId: 'pay_lep_test',
+      amountRupees: 5000,
+    });
+    expect(payload.LEP_Batch).toBe('31/10/2026 - 30/11/2026');
+    expect(payload.LEP_Registration_Payment_Status).toBe('Completed');
+    expect(payload.LEP_Enrollment_Transaction_Id).toBe('pay_lep_test');
+    // Text field in Zoho ("LEP Enrollment Amount") — a number is rejected.
+    expect(payload.LEP_Full_Amount).toBe('5000');
+    expect(payload.Lead_Status).toBe('LEP Started');
+  });
+});
+
+describe('100BM payment + cohort → Zoho lead fields', () => {
+  const { hundredBmPaymentToLeadPayload } = require('./zoho100bmPayment');
+
+  it('maps start date, six-month end, payment id, and optional Lead_Status', () => {
+    const payload = hundredBmPaymentToLeadPayload({
+      startDate: '2026-07-11',
+      paymentId: 'pay_Trf6O1XczCP33z',
+      amountRupees: 1,
+    });
+    expect(payload.BM_Batch).toBe('11/07/2026 - 11/01/2027');
+    expect(payload.BM_Reg_Date1).toBe('2026-07-11');
+    expect(payload.BM_End_Date).toBe('2027-01-11');
+    expect(payload.BM_Payment_Status).toBe('Completed');
+    expect(payload.BM_Payment_Transaction_ID).toBe('pay_Trf6O1XczCP33z');
+    expect(payload.BM_Payment_Amount).toBe(1);
+    expect(payload.Lead_Status).toBe('100 BM started');
+  });
+});
+
+describe('welcome profile → Zoho lead fields', () => {
+  const { VERIFIED_WELCOME_API_NAMES } = require('./zohoWelcomeFields');
+
+  it('maps city, domain, B-HAG, income, chapters to verified api names only', () => {
+    const payload = welcomeFieldsToLeadPayload({
+      city: 'Mumbai',
+      domain: 'HR',
+      bhag: 'get promoted to the next role',
+      salaryRange: '5L - 10L',
+      chapters: 'Mumbai',
+    });
+    expect(payload).toEqual({
+      City: 'Mumbai',
+      Industry_Field_of_Work: 'HR',
+      Month_B_HAG: 'get promoted to the next role',
+      Annual_Income: '5L - 10L',
+      Chapters: 'Mumbai',
+    });
+    for (const key of Object.keys(payload)) {
+      expect(VERIFIED_WELCOME_API_NAMES.has(key), `unexpected field ${key}`).toBe(true);
+    }
+    expect(payload).not.toHaveProperty('Current_City');
+    expect(payload).not.toHaveProperty('Industry');
+    expect(payload).not.toHaveProperty('LMS_Domain');
+    expect(payload).not.toHaveProperty('LMS_BHAG');
+  });
+});
+
 describe('outbound lead payload · course names', () => {
   const TITLES = { abc123: '100BM Q1', def456: 'MBW Pre-Preparation' };
   const enrolled = { ...PROFILE, enrolledCourses: ['abc123', 'def456'] };
@@ -178,5 +263,24 @@ describe('outbound lead payload · course names', () => {
   it('handles a profile enrolled in nothing', () => {
     const payload = profileToLeadFields('uid-1', { ...PROFILE, enrolledCourses: undefined }, TITLES);
     expect(payload.Enrolled_Courses).toBe('');
+  });
+});
+
+describe('LEP enrollment amount while Razorpay charges ₹1', () => {
+  const { lepBalancePaymentToLeadPayload, enrollmentAmountForZoho } = require('./lepZohoPayment');
+
+  it('records the ₹1 test payment as 20000 in Zoho', () => {
+    const payload = lepBalancePaymentToLeadPayload({ paymentId: 'pay_1', amountRupees: 1 });
+    expect(payload.LEP_Full_Amount).toBe('20000');
+  });
+
+  it('records a real amount as paid, so nothing changes when the test charge ends', () => {
+    expect(enrollmentAmountForZoho(20000)).toBe(20000);
+    expect(enrollmentAmountForZoho(17500)).toBe(17500);
+  });
+
+  it('writes no amount when none is known', () => {
+    expect(enrollmentAmountForZoho(null)).toBe(null);
+    expect(lepBalancePaymentToLeadPayload({ paymentId: 'pay_1' }).LEP_Full_Amount).toBeUndefined();
   });
 });

@@ -166,10 +166,12 @@ export default function BM100Page() {
   const openTask = useCallback(
     (taskId) => {
       setSuccessBanner('');
-      setSearchParams({ lesson: taskId }, { replace: true });
+      const next = { lesson: taskId };
+      if (searchParams.get('layout') === 'app') next.layout = 'app';
+      setSearchParams(next, { replace: true });
       scrollToLessonPanel();
     },
-    [setSearchParams, scrollToLessonPanel]
+    [searchParams, setSearchParams, scrollToLessonPanel]
   );
 
   const closeLesson = useCallback(() => {
@@ -270,7 +272,7 @@ export default function BM100Page() {
   const resumeLabel = awaitingFullPayment
     ? 'Payment required'
     : completedCount === 0
-      ? 'Start Onboarding'
+      ? 'Start Preparation'
       : 'Resume';
 
   return (

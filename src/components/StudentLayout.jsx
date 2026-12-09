@@ -27,7 +27,16 @@ export default function StudentLayout() {
    * hidden for these, or the learner sees two of each stacked on one another.
    * Any new page rendered inside StitchShell has to be listed here.
    */
-  const STITCH_ROUTES = ['/home-next', '/schedule', '/browse', '/progress', '/profile', '/support'];
+  const STITCH_ROUTES = [
+    '/home-next',
+    '/schedule',
+    '/browse',
+    '/progress',
+    '/profile',
+    '/support',
+    '/design/brand-script',
+    '/design/core-story',
+  ];
   const isStitchPreview = STITCH_ROUTES.some((r) => location.pathname.includes(r));
   const showAdminLink = isAdminRole(role) && !isGuest;
   const accessBlocked = isBlocked && !isAdminRole(role);

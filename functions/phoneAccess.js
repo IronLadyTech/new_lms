@@ -389,6 +389,19 @@ async function updateMyWelcomeProfile(db, uid, fields, deps) {
   if (typeof fields?.day1Date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(fields.day1Date.trim())) {
     allowed.day1Date = fields.day1Date.trim().slice(0, 10);
   }
+  const ALUMNI_CHAPTERS = new Set([
+    'Bangalore',
+    'Chennai',
+    'Delhi',
+    'East Zone( Kolkata)',
+    'Hyderabad',
+    'Mumbai',
+    'Pune',
+  ]);
+  if (typeof fields?.chapters === 'string') {
+    const ch = fields.chapters.trim();
+    if (ch && ALUMNI_CHAPTERS.has(ch)) allowed.chapters = ch;
+  }
   if (!Object.keys(allowed).length) {
     return { ok: false, reason: 'Nothing to update' };
   }
@@ -404,17 +417,20 @@ async function updateMyWelcomeProfile(db, uid, fields, deps) {
   }
   if (allowed.bhag) firestorePatch.bhag = allowed.bhag;
   if (allowed.salaryRange) firestorePatch.salaryRange = allowed.salaryRange;
-  if (allowed.city || allowed.domain || allowed.bhag || allowed.salaryRange) {
+  if (allowed.chapters) firestorePatch.chapters = allowed.chapters;
+  if (allowed.city || allowed.domain || allowed.bhag || allowed.salaryRange || allowed.chapters) {
     firestorePatch.zohoLead = {
       ...(prev.zohoLead || {}),
       ...(allowed.city ? { City: allowed.city } : {}),
-      ...(allowed.domain ? { Industry: allowed.domain, LMS_Domain: allowed.domain } : {}),
-      ...(allowed.bhag ? { Month_B_HAG: allowed.bhag, LMS_BHAG: allowed.bhag } : {}),
+      ...(allowed.domain ? { Industry_Field_of_Work: allowed.domain } : {}),
+      ...(allowed.bhag ? { Month_B_HAG: allowed.bhag } : {}),
       ...(allowed.salaryRange ? { Annual_Income: allowed.salaryRange } : {}),
+      ...(allowed.chapters ? { Chapters: allowed.chapters } : {}),
       id: prev.zohoLeadId || prev.leadId || prev.zohoLead?.id || null,
     };
   }
-  if (allowed.lepBatch || allowed.cmsBatchId) {
+  if (allowed.lepBatch || allowed.cmsBatchId || allowed.day1Date) {
+    const { cohortDatesFromDay1 } = require('./lepZohoBatchDates');
     const lep = { ...(prev.programAccess?.lep || {}) };
     if (allowed.lepBatch) {
       lep.zohoBatchKey = allowed.lepBatch;
@@ -428,6 +444,27 @@ async function updateMyWelcomeProfile(db, uid, fields, deps) {
     }
     if (allowed.day1Date) {
       lep.day1Date = allowed.day1Date;
+      const { start, end } = cohortDatesFromDay1(allowed.day1Date);
+      if (start) {
+        lep.zohoCohortStart = start;
+        const toDmy = (iso) => {
+          const [y, m, d] = String(iso).split('-');
+          return d && m && y ? `${d}/${m}/${y}` : '';
+        };
+        const range = end ? `${toDmy(start)} - ${toDmy(end)}` : '';
+        if (range) {
+          lep.zohoBatchKey = range;
+          lep.zohoRawBatch = range;
+          lep.batchName = range;
+        }
+      }
+      if (end) lep.endDate = end;
+      firestorePatch.zohoLead = {
+        ...(firestorePatch.zohoLead || prev.zohoLead || {}),
+        ...(start ? { LEP_Reg_Date: start } : {}),
+        ...(end ? { LEP_End_Date: end } : {}),
+        id: prev.zohoLeadId || prev.leadId || prev.zohoLead?.id || null,
+      };
     }
     firestorePatch.programAccess = { ...(prev.programAccess || {}), lep };
   }
@@ -436,7 +473,11 @@ async function updateMyWelcomeProfile(db, uid, fields, deps) {
   const userDoc = { ...prev, ...firestorePatch };
   const email = String(userDoc.email || '').trim();
   const phone = String(userDoc.phoneNumber || userDoc.phone || '').trim();
-  const leadId = userDoc.zohoLeadId || userDoc.leadId || null;
+  const rawLeadId = userDoc.zohoLeadId || userDoc.leadId || userDoc.zohoLead?.id || null;
+  const leadId =
+    rawLeadId != null && typeof rawLeadId !== 'object' && /^\d{10,20}$/.test(String(rawLeadId).trim())
+      ? String(rawLeadId).trim()
+      : null;
 
   if ((email || phone || leadId || uid) && deps?.updateLeadWelcomeFields) {
     try {
@@ -460,11 +501,18 @@ async function updateMyWelcomeProfile(db, uid, fields, deps) {
       }
       return { ok: true, zoho: true, zohoLeadId: resolvedLead, ...allowed };
     } catch (err) {
-      console.warn('updateMyWelcomeProfile Zoho:', err.message);
+      console.warn('updateMyWelcomeProfile Zoho:', err.message, {
+        allowed,
+        email: email || null,
+        phone: phone || null,
+        leadId,
+        uid,
+      });
       return {
         ok: true,
         zoho: false,
         reasonCode: 'zoho_write_failed',
+        zohoHint: String(err.message || '').slice(0, 200),
         ...allowed,
       };
     }

@@ -34,6 +34,12 @@ const CXDashboards = lazy(() => import('./pages/cx/CXDashboards'));
 const CXProfile = lazy(() => import('./pages/cx/CXProfile'));
 const CXReviews = lazy(() => import('./pages/cx/CXReviews'));
 const CXTaskReview = lazy(() => import('./pages/cx/CXTaskReview'));
+const StitchBrandScriptPreviewPage = lazy(() =>
+  import('./pages/dev/StitchBrandScriptPreviewPage')
+);
+const StitchCoreStoryPreviewPage = lazy(() =>
+  import('./pages/dev/StitchCoreStoryPreviewPage')
+);
 
 function RouteFallback() {
   return <RouteLoader label="Loading page" />;
@@ -109,6 +115,8 @@ export default function App() {
           <Route path="mbw" element={<MBWPage />} />
           <Route path="100bm" element={<BM100Page />} />
           <Route path="lep" element={<LEPPage />} />
+          <Route path="design/brand-script" element={<StitchBrandScriptPreviewPage />} />
+          <Route path="design/core-story" element={<StitchCoreStoryPreviewPage />} />
         </Route>
 
         <Route

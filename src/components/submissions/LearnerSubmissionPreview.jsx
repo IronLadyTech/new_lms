@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CalendarCheck, CheckCircle2 } from 'lucide-react';
 import TemplateReadOnly from '../mbw/TemplateReadOnly';
 import { submissionPreview } from '../../utils/mbwDisplay';
 import { getSubmissionBlob, submissionBlobKey } from '../../utils/submissionBlobStore';
@@ -7,7 +8,10 @@ import { getSubmissionMediaUrls, hasCloudMedia } from '../../utils/submissionMed
 function formatSubmissionDate(value) {
   if (!value) return '';
   const date = typeof value?.toDate === 'function' ? value.toDate() : new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
+  // '13 Nov 2026, 12:46 pm' reads the same for every learner; '11/13/2026' does not.
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 function mediaKindFromType(fileType) {
@@ -78,11 +82,16 @@ export default function LearnerSubmissionPreview({ submission, task, userId, pro
   const fileName = submission.fileName || localMeta?.fileName || 'Download file';
   const hasWeekEntries = (submission.weekEntries?.length ?? 0) > 0;
   const isRecurringPost = task?.type === 'recurring_post' || hasWeekEntries;
+  // The ticked items are listed below, so a 'x/y practices done' line above them only repeats them.
+  const hasChecklist = (submission.checkedItems?.length ?? 0) > 0;
 
   return (
     <div className="learner-submission-preview">
       {submittedLabel && (
-        <p className="muted learner-submission-preview__meta">Submitted {submittedLabel}</p>
+        <p className="muted learner-submission-preview__meta">
+          <CalendarCheck size={16} aria-hidden="true" />
+          Submitted {submittedLabel}
+        </p>
       )}
 
       {preview &&
@@ -90,7 +99,8 @@ export default function LearnerSubmissionPreview({ submission, task, userId, pro
         !videoUrl &&
         !audioUrl &&
         !fileUrl &&
-        !isRecurringPost && <p className="muted learner-submission-preview__summary">{preview}</p>}
+        !isRecurringPost &&
+        !hasChecklist && <p className="muted learner-submission-preview__summary">{preview}</p>}
 
       {submission.textValue && (
         <div className="cx-review-block">
@@ -189,12 +199,15 @@ export default function LearnerSubmissionPreview({ submission, task, userId, pro
         </div>
       )}
 
-      {submission.checkedItems?.length > 0 && (
+      {hasChecklist && (
         <div className="cx-review-block">
-          <h3 className="cx-review-block__title">Checklist</h3>
-          <ul className="cx-review-checklist">
+          <h3 className="cx-review-block__title">What you confirmed</h3>
+          <ul className="learner-checklist">
             {submission.checkedItems.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item} className="learner-checklist__item">
+                <CheckCircle2 size={20} aria-hidden="true" className="learner-checklist__icon" />
+                <span>{item}</span>
+              </li>
             ))}
           </ul>
         </div>

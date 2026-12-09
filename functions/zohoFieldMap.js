@@ -239,7 +239,7 @@ function parseLeadEntitlements(lead) {
     leadStatus: statusRaw || null,
     lmsUsername: lmsUsername || null,
     password: readPasswordFromLead(lead),
-    zohoLeadId: lead?.id || null,
+    zohoLeadId: lead?.id != null ? String(lead.id) : null,
   };
 }
 

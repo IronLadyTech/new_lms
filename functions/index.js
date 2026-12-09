@@ -677,7 +677,6 @@ async function handleZohoBatchWebhook(req, res) {
   const who = await resolveWebhookEmail(db, body, { searchLeadsByPhone: zoho.searchLeadsByPhone });
   const email = who.email;
   if (!email) {
-    console.warn('Zoho batch webhook: no learner in the call.', who.reason, 'fields:', Object.keys(body).join(',').slice(0, 120));
     res.status(400).json({
       ok: false,
       reason: `${who.reason} — send email and/or phone when Batch or cohort dates change in Zoho`,
@@ -698,7 +697,6 @@ async function handleZohoBatchWebhook(req, res) {
         console.warn('Zoho batch webhook: date refresh failed for', email, err.message)
       );
     }
-    if (!result.ok) console.warn('Zoho batch webhook refused:', result.reason || 'unknown');
     res.status(result.ok ? 200 : 400).json(result);
   } catch (err) {
     console.error('Zoho batch webhook failed:', err.message);
@@ -1220,15 +1218,9 @@ exports.cmsBatchZohoCheck = onCall({ region: 'us-central1', timeoutSeconds: 120 
 });
 
 /** CMS: split a batch into groups (Group 1, 2, 3 …), each with its own Zoom link. */
-exports.cmsSplitBatchGroups = onCall({ region: 'us-central1', timeoutSeconds: 120 }, async (request) => {
+exports.cmsSplitBatchGroups = onCall({ region: 'us-central1' }, async (request) => {
   const { runCmsSplitBatchGroups } = require('./cmsBatchLearners');
-  if (!zoho.isConfigured()) throw new HttpsError('failed-precondition', 'Zoho is not connected on the server.');
-  // Zoho is read first: only learners Zoho has on this batch get a group.
-  return runCmsSplitBatchGroups(db, request, {
-    getAccessToken: zoho.getAccessToken,
-    getApiDomain: zoho.getApiDomain,
-    fetch: (...a) => fetch(...a),
-  });
+  return runCmsSplitBatchGroups(db, request);
 });
 
 /** Every night 2:00 AM IST: bring all Zoho batches (LEP, 100BM, MBW) into the LMS, gently on the Zoho quota. */
@@ -1334,17 +1326,15 @@ exports.claimPhoneAccess = onCall(async (request) => {
 });
 
 /** App guest typed her name: save it, and create her Zoho Lead if the number was not in Zoho. */
-// invoker 'public': guests have no Firebase sign-in. Without it Cloud Run answered 403 to
-// every guest, so numbers not in Zoho never became Leads.
-exports.registerAppGuest = onCall({ region: 'us-central1', invoker: 'public' }, async (request) => {
+exports.registerAppGuest = onCall({ region: 'us-central1' }, async (request) => {
   const { runRegisterAppGuest } = require('./appGuests');
   return runRegisterAppGuest(db, { createLead: zoho.isConfigured() ? zoho.createLead : null }, request.data || {});
 });
 
 /** App guest activity (opens, challenge, recordings) for the CMS guest list. */
-exports.trackAppGuest = onCall({ region: 'us-central1', invoker: 'public' }, async (request) => {
+exports.trackAppGuest = onCall({ region: 'us-central1' }, async (request) => {
   const { runTrackAppGuest } = require('./appGuests');
-  return runTrackAppGuest(db, request.data || {}, { createLead: zoho.isConfigured() ? zoho.createLead : null });
+  return runTrackAppGuest(db, request.data || {});
 });
 
 /** First-login welcome — city / domain / B-HAG on profile (+ Zoho Lead when mapped). */
@@ -1355,6 +1345,19 @@ exports.updateMyWelcomeProfile = onCall(
     if (!uid) throw new HttpsError('unauthenticated', 'Sign in required');
     return phoneAccess.updateMyWelcomeProfile(db, uid, request.data || {}, {
       updateLeadWelcomeFields: zoho.updateLeadWelcomeFields,
+    });
+  }
+);
+
+/** 100BM: after Razorpay verify, learner confirms cohort start → Firestore + Zoho Lead. */
+exports.confirm100bmCohort = onCall(
+  { timeoutSeconds: 120, memory: '256MiB' },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError('unauthenticated', 'Sign in required');
+    const { confirm100bmCohort } = require('./programCohortConfirm');
+    return confirm100bmCohort(db, uid, request.data || {}, {
+      updateLead100bmPaymentFields: zoho.updateLead100bmPaymentFields,
     });
   }
 );
@@ -1634,52 +1637,34 @@ exports.createRazorpayOrder = onCall(RAZORPAY_FN_OPTS, async (request) => {
 });
 
 exports.verifyRazorpayPayment = onCall(RAZORPAY_FN_OPTS, async (request) => {
-  return razorpayPayments().verifyPayment(
+  const result = await razorpayPayments().verifyPayment(
     request,
     db,
     process.env.RAZORPAY_KEY_ID,
     process.env.RAZORPAY_KEY_SECRET
   );
-});
-
-/** Every 30 minutes: payments whose Zoho update failed are sent again (status + Note). */
-exports.retryPaymentZohoSync = onSchedule(
-  { schedule: 'every 30 minutes', timeZone: 'Asia/Kolkata', region: 'us-central1', timeoutSeconds: 120 },
-  async () => {
-    if (!zoho.isConfigured()) return;
-    const { retryFailedPaymentSyncs } = require('./paymentZohoSync');
-    const res = await retryFailedPaymentSyncs(db);
-    if (res.tried) console.log('retryPaymentZohoSync', JSON.stringify(res));
+  if (result?.ok && request.auth?.uid) {
+    const { syncProgrammeBalancePaidToZoho } = require('./programPaymentZohoSync');
+    // Named zohoSync, not zoho: a local `zoho` hid the Zoho module, so reading
+    // zoho.updateLeadLepPaymentFields threw and every verified payment came back as an error.
+    // The payment is already saved by now, so a Zoho failure must not fail it.
+    let zohoSync;
+    try {
+      zohoSync = await syncProgrammeBalancePaidToZoho(
+        db,
+        request.auth.uid,
+        result.programId,
+        { paymentId: result.paymentId, orderId: result.orderId, amountPaise: result.amountPaise },
+        { updateLeadLepPaymentFields: zoho.updateLeadLepPaymentFields }
+      );
+    } catch (err) {
+      console.error('verifyRazorpayPayment Zoho sync:', err);
+      zohoSync = { ok: false, reason: err.message };
+    }
+    return { ...result, zoho: zohoSync };
   }
-);
-
-/** CMS: every payment made in the app and whether it reached Zoho. */
-exports.cmsListAppPayments = onCall({ region: 'us-central1' }, async (request) => {
-  return require('./appPaymentsAdmin').runCmsListAppPayments(db, request);
+  return result;
 });
-
-/** CMS: send one payment to Zoho again (status + Note). */
-exports.cmsRetryPaymentZoho = onCall({ region: 'us-central1', timeoutSeconds: 60 }, async (request) => {
-  if (!zoho.isConfigured()) throw new HttpsError('failed-precondition', 'Zoho is not connected on the server.');
-  return require('./appPaymentsAdmin').runCmsRetryPaymentZoho(db, request);
-});
-
-/** CMS: check Razorpay now for payments the app never confirmed. */
-exports.cmsCheckRazorpayNow = onCall({ ...RAZORPAY_FN_OPTS, timeoutSeconds: 300 }, async (request) => {
-  return require('./appPaymentsAdmin').runCmsCheckRazorpayNow(db, request);
-});
-
-/**
- * Every night 2:30 AM IST: every payment Razorpay captured in the last 2 days for an app order
- * must be recorded; any the app never confirmed is recorded, unlocked and sent to Zoho now.
- */
-exports.reconcileRazorpayDaily = onSchedule(
-  { schedule: '30 2 * * *', timeZone: 'Asia/Kolkata', region: 'us-central1', timeoutSeconds: 300, memory: '256MiB' },
-  async () => {
-    const res = await razorpayPayments().reconcileRazorpayPayments(db, { days: 2 });
-    console.log('reconcileRazorpayDaily', JSON.stringify({ ...res, recovered: res.recovered.length }));
-  }
-);
 
 exports.razorpayWebhook = onRequest({ cors: false }, async (req, res) => {
   try {

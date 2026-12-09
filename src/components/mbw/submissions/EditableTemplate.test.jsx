@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render as rtlRender, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+
+// The app always renders under a router (main.jsx); the editor reads the URL.
+const render = (ui, options = {}) => rtlRender(ui, { wrapper: MemoryRouter, ...options });
 import EditableTemplate from './EditableTemplate';
 import TemplateReadOnly from '../TemplateReadOnly';
 

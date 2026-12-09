@@ -18,6 +18,21 @@ const { readPasswordFromLead } = require('./zohoFieldMap');
 const { FAILURES } = require('./syncAlerts');
 const reconciler = require('./zohoReconcile');
 const budget = require('./zohoBudget');
+const { cohortDatesFromDay1, zohoLepBatchRangeDmy } = require('./lepZohoBatchDates');
+const {
+  WELCOME: WELCOME_ZOHO,
+  cohortFieldNames,
+  splitWelcomeZohoPayload,
+  shouldWriteCohortDateFields,
+} = require('./zohoWelcomeFields');
+const {
+  hundredBmPaymentToLeadPayload,
+  split100bmPayload,
+} = require('./zoho100bmPayment');
+const {
+  lepBalancePaymentToLeadPayload,
+  splitLepPaymentPayload,
+} = require('./lepZohoPayment');
 
 /* admin.firestore() is only valid once the app is initialised, which happens in
    index.js — resolved lazily so requiring this module stays side-effect free. */
@@ -238,6 +253,35 @@ function toZohoDateTime(value) {
   return `${d.toISOString().slice(0, 19)}+00:00`;
 }
 
+/** Zoho Leads **date** fields (LEP_Reg_Date, LEP_End_Date) — not datetime. */
+function toZohoLeadDate(value) {
+  if (value == null || value === '') return null;
+  const text = String(value).trim();
+  const iso = /^(\d{4}-\d{2}-\d{2})/.exec(text);
+  if (iso) return iso[1];
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().slice(0, 10);
+}
+
+function lepLeadDateFieldNames() {
+  return cohortFieldNames();
+}
+
+function normalizeZohoLeadId(id) {
+  if (id == null || id === '') return null;
+  if (typeof id === 'object') return null;
+  const s = String(id).trim();
+  if (!s || s === '{}' || s === '[object Object]') return null;
+  if (!/^\d{10,20}$/.test(s)) return null;
+  return s;
+}
+
+/** Zoho search/GET often returns numeric ids — always normalize before PUT. */
+function zohoRecordIdFromApi(raw) {
+  return normalizeZohoLeadId(raw);
+}
+
 function leadPasswordPayload(baseFields, password, options = {}) {
   const { status = 'Password updated via LMS', updatedAt = new Date() } = options;
   const stamp = toZohoDateTime(updatedAt);
@@ -386,7 +430,7 @@ async function searchLeadByEmail(email) {
   if (!res.ok) return null;
 
   const body = await res.json();
-  return body?.data?.[0]?.id || null;
+  return zohoRecordIdFromApi(body?.data?.[0]?.id);
 }
 
 /** Digits-only and common India variants for Lead Phone / Mobile search. */
@@ -419,7 +463,7 @@ async function searchLeadByFirebaseUid(uid) {
   if (res.status === 204) return null;
   if (!res.ok) return null;
   const body = await res.json();
-  return body?.data?.[0]?.id || null;
+  return zohoRecordIdFromApi(body?.data?.[0]?.id);
 }
 
 async function searchLeadByPhone(phone) {
@@ -435,7 +479,7 @@ async function searchLeadByPhone(phone) {
     if (res.status === 204) continue;
     if (!res.ok) continue;
     const body = await res.json();
-    const id = body?.data?.[0]?.id || null;
+    const id = zohoRecordIdFromApi(body?.data?.[0]?.id);
     if (id) return id;
   }
   return null;
@@ -514,19 +558,99 @@ async function updateLeadById(leadId, fields) {
   return leadId;
 }
 
+/**
+ * Move a Lead along its Blueprint (Lead Status is Blueprint-controlled, so a plain
+ * field write is refused with "cannot be updated as it is in blueprint").
+ * Runs the transition whose name or next value matches `target`, carrying `data`
+ * for the fields that transition asks for. Returns false when no such transition
+ * is available from the Lead's current state.
+ */
+async function runLeadBlueprintTransition(leadId, target, data = {}) {
+  const safeId = normalizeZohoLeadId(leadId);
+  const token = await getAccessToken();
+  if (!token || !safeId) throw new Error('Unable to run Zoho blueprint');
+  const url = `${getApiDomain()}/crm/v2/${getModule()}/${safeId}/actions/blueprint`;
+  const headers = { Authorization: `Zoho-oauthtoken ${token}`, 'Content-Type': 'application/json' };
+
+  const res = await zohoApiFetch(url, { headers });
+  if (res.status === 204) return false;
+  const body = await res.json();
+  if (!res.ok) throw new Error(body?.message || JSON.stringify(body));
+  const want = String(target || '').trim().toLowerCase();
+  const transition = (body?.blueprint?.transitions || []).find(
+    (t) =>
+      String(t.name || '').trim().toLowerCase() === want ||
+      String(t.next_field_value || '').trim().toLowerCase() === want
+  );
+  if (!transition) return false;
+
+  // Only the fields this transition shows; anything else is refused by Zoho.
+  const allowed = new Set((transition.fields || []).map((f) => f.api_name).filter(Boolean));
+  const fields = Object.fromEntries(Object.entries(data).filter(([k]) => allowed.has(k)));
+
+  const put = await zohoApiFetch(url, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({ blueprint: [{ transition_id: transition.id, data: fields }] }),
+  });
+  const out = await put.json();
+  const row = Array.isArray(out?.data) ? out.data[0] : out;
+  if (!put.ok || row?.status === 'error') {
+    throw new Error(row?.message || out?.message || JSON.stringify(out));
+  }
+  return true;
+}
+
 /** Drop invalid layout fields until Zoho accepts the Lead update (welcome fields). */
 async function updateLeadByIdResilient(leadId, fields) {
+  const safeId = normalizeZohoLeadId(leadId);
+  if (!safeId) throw new Error('Zoho lead id missing or invalid');
   const payload = { ...fields };
   const keys = Object.keys(payload);
-  for (let attempt = 0; attempt <= keys.length + 2; attempt++) {
+  if (!keys.length) throw new Error('Zoho welcome update: no fields to write');
+  for (let attempt = 0; attempt <= keys.length + 4; attempt++) {
+    if (!Object.keys(payload).length) {
+      throw new Error('Zoho welcome update: no writable fields left');
+    }
     try {
-      return await updateLeadById(leadId, payload);
+      return await updateLeadById(safeId, payload);
     } catch (err) {
       const msg = String(err.message || '');
+      if (/invalid.*id/i.test(msg)) throw err;
       const match =
         msg.match(/"api_name":"([^"]+)"/) || msg.match(/api_name[":\s]+([A-Za-z0-9_]+)/);
       const badKey = match?.[1];
       if (!badKey || !(badKey in payload)) throw err;
+
+      const val = payload[badKey];
+      const wantsDate = /expected_data_type["']?\s*:\s*["']date/i.test(msg);
+      const wantsDateTime = /expected_data_type["']?\s*:\s*["']datetime/i.test(msg);
+      if (wantsDate && typeof val === 'string' && val.includes('T')) {
+        const asDate = toZohoLeadDate(val);
+        if (asDate) {
+          payload[badKey] = asDate;
+          console.warn(`updateLeadByIdResilient: retry ${badKey} as date ${asDate}`);
+          continue;
+        }
+      }
+      if (wantsDateTime && typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)) {
+        const asDt = toZohoDateTime(`${val}T12:00:00.000Z`);
+        if (asDt) {
+          payload[badKey] = asDt;
+          console.warn(`updateLeadByIdResilient: retry ${badKey} as datetime`);
+          continue;
+        }
+      }
+      if (wantsDate && typeof val === 'string') {
+        const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(val.trim());
+        if (dmy) {
+          payload[badKey] = `${dmy[3]}-${String(dmy[2]).padStart(2, '0')}-${String(dmy[1]).padStart(2, '0')}`;
+          console.warn(`updateLeadByIdResilient: retry ${badKey} as iso date ${payload[badKey]}`);
+          continue;
+        }
+      }
+
+      console.warn(`updateLeadByIdResilient: drop ${badKey}: ${msg.slice(0, 240)}`);
       delete payload[badKey];
       if (!Object.keys(payload).length) throw err;
       console.warn(`updateLeadByIdResilient: dropped invalid field ${badKey}`);
@@ -537,31 +661,40 @@ async function updateLeadByIdResilient(leadId, fields) {
 
 function welcomeFieldsToLeadPayload(fields = {}) {
   const payload = {};
-  if (fields.city) {
-    payload.City = fields.city;
-    payload.Current_City = fields.city;
-  }
-  if (fields.domain) {
-    payload.Industry = fields.domain;
-    payload.Industry_Field_of_Work = fields.domain;
-    payload.LMS_Domain = fields.domain;
-  }
-  if (fields.bhag) {
-    payload.Month_B_HAG = fields.bhag;
-    payload.B_HAG_Next_3_month = fields.bhag;
-    payload.LMS_BHAG = fields.bhag;
-  }
-  // She changed her batch in the app: her Lead gets the batch text, start and end dates
-  // (lepBatchText.js). Without this, a Day 1 picked in the app never reached Zoho.
+  if (fields.city) payload[WELCOME_ZOHO.city] = fields.city;
+  if (fields.domain) payload[WELCOME_ZOHO.domain] = fields.domain;
+  if (fields.bhag) payload[WELCOME_ZOHO.bhag] = fields.bhag;
+  const { start: startField, end: endField, batch: batchField } = lepLeadDateFieldNames();
   const day1 = String(fields.day1Date || '').trim().slice(0, 10);
-  if (day1) Object.assign(payload, require('./lepBatchText').lepBatchLeadFields(day1));
-  if (fields.lepBatch && !payload.LEP_Batch) {
-    payload.LEP_Batch = fields.lepBatch;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day1)) {
+    const { start, end } = cohortDatesFromDay1(day1);
+    const range = zohoLepBatchRangeDmy(start, end);
+    if (range) payload[batchField] = range;
+    if (shouldWriteCohortDateFields()) {
+      const reg = start ? toZohoLeadDate(start) : null;
+      const endZ = end ? toZohoLeadDate(end) : null;
+      if (reg) payload[startField] = reg;
+      if (endZ) payload[endField] = endZ;
+    }
+  } else if (fields.lepStartDate) {
+    const start = String(fields.lepStartDate).trim().slice(0, 10);
+    const end = String(fields.lepEndDate || '').trim().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(start)) {
+      payload[startField] = toZohoLeadDate(start);
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(end)) {
+      payload[endField] = toZohoLeadDate(end);
+    }
+  }
+  if (fields.lepBatch && !payload[batchField]) {
+    payload[batchField] = fields.lepBatch;
   }
   if (fields.salaryRange) {
-    // Zoho "Annual Income" picklist. A value Zoho does not list yet is dropped by
-    // updateLeadByIdResilient and stays saved on the LMS profile.
-    payload.Annual_Income = fields.salaryRange;
+    // Picklist — must match Zoho "Annual Income" options exactly (see learnerProfileOptions).
+    payload[WELCOME_ZOHO.salaryRange] = fields.salaryRange;
+  }
+  if (fields.chapters) {
+    payload[WELCOME_ZOHO.chapters] = fields.chapters;
   }
   return payload;
 }
@@ -587,9 +720,8 @@ async function getLeadById(leadId) {
     headers: { Authorization: `Zoho-oauthtoken ${token}` },
   });
 
-  // A Lead that was merged or deleted answers 204 with an empty body: no Lead, not an error.
-  if (!res.ok || res.status === 204) return null;
-  const body = await res.json().catch(() => null);
+  if (!res.ok) return null;
+  const body = await res.json();
   return body?.data?.[0] || null;
 }
 
@@ -1256,121 +1388,347 @@ async function updateLeadWelcomeFields(emailOrIdentity, fields = {}) {
   } else if (emailOrIdentity && typeof emailOrIdentity === 'object') {
     email = String(emailOrIdentity.email || '').trim();
     phone = String(emailOrIdentity.phone || '').trim();
-    leadId = emailOrIdentity.leadId || emailOrIdentity.zohoLeadId || null;
+    leadId = normalizeZohoLeadId(emailOrIdentity.leadId || emailOrIdentity.zohoLeadId);
     uid = emailOrIdentity.uid || null;
   }
 
   const payload = welcomeFieldsToLeadPayload(fields);
   if (!Object.keys(payload).length) return null;
 
-  if (!leadId && uid) {
-    leadId = await searchLeadByFirebaseUid(uid);
+  const storedLeadId = leadId;
+  const [byUid, byEmail, byPhone] = await Promise.all([
+    uid ? searchLeadByFirebaseUid(uid) : Promise.resolve(null),
+    email ? searchLeadByEmail(email) : Promise.resolve(null),
+    phone ? searchLeadByPhone(phone) : Promise.resolve(null),
+  ]);
+  const searchedLeadId = normalizeZohoLeadId(byUid || byEmail || byPhone);
+  if (searchedLeadId) {
+    if (storedLeadId && storedLeadId !== searchedLeadId) {
+      console.warn(
+        'updateLeadWelcomeFields: using Lead id from Zoho search',
+        searchedLeadId,
+        'not stored',
+        storedLeadId
+      );
+    }
+    leadId = searchedLeadId;
+  } else if (storedLeadId) {
+    const row = await getLeadById(storedLeadId);
+    if (!row) {
+      console.warn('updateLeadWelcomeFields: stored lead id not on Leads module', storedLeadId);
+      leadId = null;
+    }
   }
-  if (!leadId && email) {
-    leadId = await searchLeadByEmail(email);
-  }
-  if (!leadId && phone) {
-    leadId = await searchLeadByPhone(phone);
-  }
+
+  /** LEP_Batch (text) first so CRM updates even when date fields are layout-blocked. */
+  const writeLead = async (id) => {
+    const safeId = normalizeZohoLeadId(id);
+    if (!safeId) throw new Error('Zoho lead id missing or invalid');
+    const leadRow = await getLeadById(safeId);
+    if (!leadRow) {
+      throw new Error('the id given seems to be invalid ({})');
+    }
+    const { batchText, cohortDates, profile } = splitWelcomeZohoPayload(payload);
+    console.warn(
+      'updateLeadWelcomeFields: lead',
+      safeId,
+      'payload',
+      Object.keys(payload).join(',')
+    );
+    let out = safeId;
+    let batchOk = false;
+    if (Object.keys(batchText).length) {
+      out = await updateLeadByIdResilient(safeId, batchText);
+      batchOk = true;
+      console.warn('updateLeadWelcomeFields: LEP_Batch written', batchText);
+    }
+    if (Object.keys(profile).length) {
+      try {
+        out = await updateLeadByIdResilient(safeId, profile);
+        console.warn('updateLeadWelcomeFields: profile fields written', Object.keys(profile).join(','));
+      } catch (err) {
+        console.warn('updateLeadWelcomeFields: profile skipped:', err.message);
+        if (!batchOk) throw err;
+      }
+    }
+    if (Object.keys(cohortDates).length) {
+      try {
+        out = await updateLeadByIdResilient(safeId, cohortDates);
+        console.warn('updateLeadWelcomeFields: cohort dates written');
+      } catch (err) {
+        console.warn('updateLeadWelcomeFields: cohort dates skipped:', err.message);
+        if (!batchOk && !Object.keys(profile).length) throw err;
+      }
+    }
+    return out;
+  };
 
   if (leadId) {
     try {
-      return await updateLeadByIdResilient(leadId, payload);
+      return await writeLead(leadId);
     } catch (err) {
-      // The saved Lead can be gone (merged or deleted in Zoho). Find her real Lead; the
-      // caller stores the id we return, which repairs her account.
-      const found =
-        (email && (await searchLeadByEmail(email).catch(() => null))) ||
-        (phone && (await searchLeadByPhone(phone).catch(() => null))) ||
-        null;
-      if (!found || String(found) === String(leadId)) throw err;
-      console.warn(`updateLeadWelcomeFields: Lead ${leadId} failed, using ${found}`);
-      return updateLeadByIdResilient(found, payload);
+      if (!/invalid.*id/i.test(String(err.message || ''))) throw err;
+      console.warn('updateLeadWelcomeFields: lead PUT rejected, trying email upsert:', leadId, err.message);
+      leadId = null;
     }
   }
 
   if (!email) {
     return null;
   }
+  console.warn('updateLeadWelcomeFields: upsert by email', email, Object.keys(payload).join(','));
   return upsertLead({ Email: email, ...payload });
 }
 
-/** A Note on a Lead (CX see it in the Lead's Notes). */
-async function addLeadNote(leadId, title, content) {
-  const token = await getAccessToken();
-  if (!token || !leadId) return null;
-  const res = await zohoApiFetch(`${getApiDomain()}/crm/v2/Notes`, {
-    method: 'POST',
-    headers: { Authorization: `Zoho-oauthtoken ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      data: [{ Note_Title: title, Note_Content: content, Parent_Id: { id: String(leadId) }, se_module: getModule() }],
-    }),
-  });
-  if (!res.ok) throw new Error(`Zoho note failed (HTTP ${res.status})`);
-  return true;
+/**
+ * 100BM balance paid + cohort confirmed → Lead (payment fields, BM_Batch, optional Lead_Status).
+ */
+async function updateLead100bmPaymentFields(emailOrIdentity, paymentFields = {}) {
+  let email = '';
+  let phone = '';
+  let leadId = null;
+  let uid = null;
+  if (typeof emailOrIdentity === 'string') {
+    email = emailOrIdentity.trim();
+  } else if (emailOrIdentity && typeof emailOrIdentity === 'object') {
+    email = String(emailOrIdentity.email || '').trim();
+    phone = String(emailOrIdentity.phone || '').trim();
+    leadId = normalizeZohoLeadId(emailOrIdentity.leadId || emailOrIdentity.zohoLeadId);
+    uid = emailOrIdentity.uid || null;
+  }
+
+  const rawPayload = hundredBmPaymentToLeadPayload(paymentFields);
+  if (!Object.keys(rawPayload).length) return null;
+
+  const payload = { ...rawPayload };
+  const { batchText, cohortDates: cohortDateFields, payment, status } = split100bmPayload(payload);
+  const cohortDates = {};
+  for (const [key, val] of Object.entries(cohortDateFields)) {
+    cohortDates[key] = toZohoLeadDate(val);
+  }
+
+  const storedLeadId = leadId;
+  const [byUid, byEmail, byPhone] = await Promise.all([
+    uid ? searchLeadByFirebaseUid(uid) : Promise.resolve(null),
+    email ? searchLeadByEmail(email) : Promise.resolve(null),
+    phone ? searchLeadByPhone(phone) : Promise.resolve(null),
+  ]);
+  const searchedLeadId = normalizeZohoLeadId(byUid || byEmail || byPhone);
+  if (searchedLeadId) {
+    if (storedLeadId && storedLeadId !== searchedLeadId) {
+      console.warn(
+        'updateLead100bmPaymentFields: using Lead id from Zoho search',
+        searchedLeadId,
+        'not stored',
+        storedLeadId
+      );
+    }
+    leadId = searchedLeadId;
+  } else if (storedLeadId) {
+    const row = await getLeadById(storedLeadId);
+    if (!row) {
+      console.warn('updateLead100bmPaymentFields: stored lead id not on Leads module', storedLeadId);
+      leadId = null;
+    }
+  }
+
+  const writeLead = async (id) => {
+    const safeId = normalizeZohoLeadId(id);
+    if (!safeId) throw new Error('Zoho lead id missing or invalid');
+    const leadRow = await getLeadById(safeId);
+    if (!leadRow) {
+      throw new Error('the id given seems to be invalid ({})');
+    }
+    console.warn(
+      'updateLead100bmPaymentFields: lead',
+      safeId,
+      'keys',
+      Object.keys(payload).join(',')
+    );
+    let out = safeId;
+    let batchOk = false;
+    if (Object.keys(batchText).length) {
+      out = await updateLeadByIdResilient(safeId, batchText);
+      batchOk = true;
+    }
+    if (Object.keys(payment).length) {
+      try {
+        out = await updateLeadByIdResilient(safeId, payment);
+      } catch (err) {
+        console.warn('updateLead100bmPaymentFields: payment fields skipped:', err.message);
+        if (!batchOk) throw err;
+      }
+    }
+    if (Object.keys(cohortDates).length) {
+      try {
+        out = await updateLeadByIdResilient(safeId, cohortDates);
+      } catch (err) {
+        console.warn('updateLead100bmPaymentFields: cohort dates skipped:', err.message);
+        if (!batchOk && !Object.keys(payment).length) throw err;
+      }
+    }
+    if (Object.keys(status).length) {
+      try {
+        out = await updateLeadByIdResilient(safeId, status);
+      } catch (err) {
+        console.warn('updateLead100bmPaymentFields: Lead_Status skipped:', err.message);
+      }
+    }
+    return out;
+  };
+
+  if (leadId) {
+    try {
+      return await writeLead(leadId);
+    } catch (err) {
+      if (!/invalid.*id/i.test(String(err.message || ''))) throw err;
+      console.warn('updateLead100bmPaymentFields: lead PUT rejected, trying email upsert:', leadId, err.message);
+      leadId = null;
+    }
+  }
+
+  if (!email) return null;
+  console.warn('updateLead100bmPaymentFields: upsert by email', email, Object.keys(payload).join(','));
+  return upsertLead({ Email: email, ...payload });
 }
 
-/** What paymentZohoSync needs: find her Lead (stored id, Firebase UID, email, mobile), read, update, note. */
-function paymentSyncDeps() {
-  return {
-    async findLeadId(profile) {
-      const stored = profile?.zohoLeadId || profile?.zohoLead?.id || null;
-      if (stored && (await getLeadById(stored))) return stored;
-      return (
-        (profile?.uid && (await searchLeadByFirebaseUid(profile.uid).catch(() => null))) ||
-        (profile?.email && (await searchLeadByEmail(profile.email).catch(() => null))) ||
-        ((profile?.phoneNumber || profile?.phone) &&
-          (await searchLeadByPhone(profile.phoneNumber || profile.phone).catch(() => null))) ||
-        null
+/** LEP programme balance paid (Razorpay) → Lead payment fields + optional Lead_Status. */
+async function updateLeadLepPaymentFields(emailOrIdentity, paymentFields = {}) {
+  let email = '';
+  let phone = '';
+  let leadId = null;
+  let uid = null;
+  if (typeof emailOrIdentity === 'string') {
+    email = emailOrIdentity.trim();
+  } else if (emailOrIdentity && typeof emailOrIdentity === 'object') {
+    email = String(emailOrIdentity.email || '').trim();
+    phone = String(emailOrIdentity.phone || '').trim();
+    leadId = normalizeZohoLeadId(emailOrIdentity.leadId || emailOrIdentity.zohoLeadId);
+    uid = emailOrIdentity.uid || null;
+  }
+
+  const rawPayload = lepBalancePaymentToLeadPayload(paymentFields);
+  if (!Object.keys(rawPayload).length) return null;
+
+  const payload = { ...rawPayload };
+  const { batchText, cohortDates: cohortDateFields, payment, status } = splitLepPaymentPayload(payload);
+  const cohortDates = {};
+  for (const [key, val] of Object.entries(cohortDateFields)) {
+    cohortDates[key] = toZohoLeadDate(val);
+  }
+
+  const storedLeadId = leadId;
+  const [byUid, byEmail, byPhone] = await Promise.all([
+    uid ? searchLeadByFirebaseUid(uid) : Promise.resolve(null),
+    email ? searchLeadByEmail(email) : Promise.resolve(null),
+    phone ? searchLeadByPhone(phone) : Promise.resolve(null),
+  ]);
+  const searchedLeadId = normalizeZohoLeadId(byUid || byEmail || byPhone);
+  if (searchedLeadId) {
+    if (storedLeadId && storedLeadId !== searchedLeadId) {
+      console.warn(
+        'updateLeadLepPaymentFields: using Lead id from Zoho search',
+        searchedLeadId,
+        'not stored',
+        storedLeadId
       );
-    },
-    getLeadById,
-    updateLead: (id, fields) => updateLeadByIdResilient(id, fields),
-    addNote: addLeadNote,
-    /**
-     * Lead Status runs through a Blueprint: perform the step to `to` with the payment fields
-     * it asks for. A Lead outside the Blueprint is updated directly.
-     */
-    async moveToStatus(leadId, lead, to, payment) {
-      const { transitionData, pickTransition } = require('./paymentZohoSync');
-      const token = await getAccessToken();
-      const url = `${getApiDomain()}/crm/v2/${getModule()}/${leadId}/actions/blueprint`;
-      const got = await zohoApiFetch(url, { headers: { Authorization: `Zoho-oauthtoken ${token}` } });
-      const bp = got.ok && got.status !== 204 ? (await got.json().catch(() => null))?.blueprint : null;
-      const step = pickTransition(bp?.transitions, to);
-      if (!step) {
-        if (bp?.transitions?.length)
-          throw new Error(`Zoho Blueprint has no step to "${to}" from "${lead?.Lead_Status || '-'}" (steps: ${bp.transitions.map((t) => t.name).join(', ')})`);
-        return updateLeadByIdResilient(leadId, { Lead_Status: to });
+    }
+    leadId = searchedLeadId;
+  } else if (storedLeadId) {
+    const row = await getLeadById(storedLeadId);
+    if (!row) {
+      console.warn('updateLeadLepPaymentFields: stored lead id not on Leads module', storedLeadId);
+      leadId = null;
+    }
+  }
+
+  const writeLead = async (id) => {
+    const safeId = normalizeZohoLeadId(id);
+    if (!safeId) throw new Error('Zoho lead id missing or invalid');
+    const leadRow = await getLeadById(safeId);
+    if (!leadRow) {
+      throw new Error('the id given seems to be invalid ({})');
+    }
+    console.warn(
+      'updateLeadLepPaymentFields: lead',
+      safeId,
+      'keys',
+      Object.keys(payload).join(',')
+    );
+    let out = safeId;
+    let batchOk = false;
+    if (Object.keys(batchText).length) {
+      out = await updateLeadByIdResilient(safeId, batchText);
+      batchOk = true;
+    }
+    if (Object.keys(payment).length) {
+      try {
+        out = await updateLeadByIdResilient(safeId, payment);
+      } catch (err) {
+        console.warn('updateLeadLepPaymentFields: payment fields skipped:', err.message);
+        if (!batchOk) throw err;
       }
-      const res = await zohoApiFetch(url, {
-        method: 'PUT',
-        headers: { Authorization: `Zoho-oauthtoken ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ blueprint: [{ transition_id: step.id, data: transitionData(step.fields, lead, payment) }] }),
-      });
-      const body = await res.json().catch(() => ({}));
-      const row = body?.data?.[0] || body;
-      if (!res.ok || (row?.status && row.status !== 'success'))
-        throw new Error(`Zoho Blueprint step "${step.name}" failed: ${String(row?.message || row?.code || `HTTP ${res.status}`).slice(0, 200)} ${JSON.stringify(row?.details || '').slice(0, 200)}`);
-      return true;
-    },
+    }
+    if (Object.keys(cohortDates).length) {
+      try {
+        out = await updateLeadByIdResilient(safeId, cohortDates);
+      } catch (err) {
+        console.warn('updateLeadLepPaymentFields: cohort dates skipped:', err.message);
+        if (!batchOk && !Object.keys(payment).length) throw err;
+      }
+    }
+    if (Object.keys(status).length) {
+      // Lead Status is in a Blueprint: move it with the transition (e.g. "LEP Started"),
+      // which also asks for the payment fields. A direct write only if there is no Blueprint.
+      try {
+        const moved = await runLeadBlueprintTransition(safeId, status.Lead_Status, payment);
+        if (!moved) {
+          console.warn(
+            'updateLeadLepPaymentFields: no blueprint transition to',
+            status.Lead_Status,
+            'from the current status — trying a direct write'
+          );
+          out = await updateLeadByIdResilient(safeId, status);
+        }
+      } catch (err) {
+        console.warn('updateLeadLepPaymentFields: Lead_Status skipped:', err.message);
+      }
+    }
+    return out;
   };
+
+  if (leadId) {
+    try {
+      return await writeLead(leadId);
+    } catch (err) {
+      if (!/invalid.*id/i.test(String(err.message || ''))) throw err;
+      console.warn('updateLeadLepPaymentFields: lead PUT rejected, trying email upsert:', leadId, err.message);
+      leadId = null;
+    }
+  }
+
+  if (!email) return null;
+  console.warn('updateLeadLepPaymentFields: upsert by email', email, Object.keys(payload).join(','));
+  return upsertLead({ Email: email, ...payload });
 }
 
 module.exports = {
-  paymentSyncDeps,
-  addLeadNote,
+  runLeadBlueprintTransition,
   /** Zoho + Firestore helpers the batch syncs share (used by zohoCmsSync). */
   buildBatchSyncDeps,
   runZohoReconcile: (db, options) => runZohoReconcile(db, options),
   /** Exported for the outbound-payload test — see zohoOutbound.test.js. */
   profileToLeadFields,
   toZohoDateTime,
+  toZohoLeadDate,
+  welcomeFieldsToLeadPayload,
   leadPasswordPayload,
   isConfigured,
   getAccessToken,
   getApiDomain,
   updateLeadWelcomeFields,
+  updateLead100bmPaymentFields,
+  updateLeadLepPaymentFields,
   getLeadByEmail,
   getLeadById,
   searchLeadByPhone,

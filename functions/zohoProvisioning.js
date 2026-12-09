@@ -16,6 +16,7 @@ const {
 const { parseLeadEntitlements, inferFromLeadStatus } = require('./zohoFieldMap');
 const { ilUserToCredentialFields } = require('./zohoIlUsers');
 const { registrationToBatchRecord } = require('./zohoIlRegistration');
+const { WELCOME: WELCOME_ZOHO } = require('./zohoWelcomeFields');
 
 async function getAuthUserByEmail(email) {
   try {
@@ -59,6 +60,17 @@ async function ensureCourseEnrollment(db, uid, profile, program) {
 
 function mergeProvisioningRecord(lead, ilUser, webhookBody) {
   const merged = { ...(lead || {}), ...ilUserToCredentialFields(ilUser) };
+
+  const leadRecordId = lead?.id != null ? String(lead.id).trim() : '';
+  if (leadRecordId) {
+    merged.id = leadRecordId;
+  } else {
+    delete merged.id;
+  }
+  const ilUserRecordId =
+    merged.ilUserRecordId != null ? String(merged.ilUserRecordId).trim() : '';
+  if (ilUserRecordId) merged.ilUserRecordId = ilUserRecordId;
+  else delete merged.ilUserRecordId;
 
   const email = (webhookBody?.email || webhookBody?.Email || merged.Email || '').trim();
   if (email) merged.Email = email;
@@ -141,7 +153,6 @@ function zohoDateToIso(value) {
  * 100BM: BM_Reg_Date1, BM_End_Date, BM_Batch
  */
 function applyZohoProgramDatesToUpdates(updates, record, profile = {}) {
-  const { lepDay1FromZoho } = require('./lepBatchText');
   if (!record || typeof record !== 'object') return;
 
   const lepBatch = String(record.LEP_Batch || '').trim();
@@ -154,14 +165,10 @@ function applyZohoProgramDatesToUpdates(updates, record, profile = {}) {
       updates['programAccess.lep.zohoBatchKey'] = lepBatch;
       updates['programAccess.lep.batchName'] = lepBatch;
     }
-    const day1 = lepDay1FromZoho({
-      lepBatch,
-      lepStart,
-      prevBatch: prev.zohoRawBatch,
-      prevStart: prev.zohoRegDate,
-    });
+    const { day1FromLepBatchRange } = require('./lepZohoBatchDates');
+    const day1FromBatch = lepBatch ? day1FromLepBatchRange(lepBatch) : '';
+    const day1 = day1FromBatch || lepStart;
     if (day1) updates['programAccess.lep.day1Date'] = day1;
-    if (lepStart) updates['programAccess.lep.zohoRegDate'] = lepStart;
     if (lepEnd) updates['programAccess.lep.endDate'] = lepEnd;
     // Keep a small Lead bag for app readLeadField (Month_B_HAG / LEP_Reg_Date).
     updates.zohoLead = {
@@ -212,10 +219,238 @@ function applyZohoProgramDatesToUpdates(updates, record, profile = {}) {
 
   const city = String(record.City || '').trim();
   if (city) updates.city = city;
-  const domain = String(record.Industry || record.LMS_Domain || '').trim();
+  const chapters = String(record.Chapters || '').trim();
+  if (chapters) {
+    updates.chapters = chapters;
+    updates.zohoLead = {
+      ...(updates.zohoLead || profile.zohoLead || {}),
+      Chapters: chapters,
+    };
+  }
+  const domain = String(
+    record[WELCOME_ZOHO.domain] ||
+      record.Industry_Field_of_Work ||
+      record.Industry ||
+      record.LMS_Domain ||
+      ''
+  ).trim();
   if (domain) {
     updates.domain = domain;
     updates.leadershipRole = domain;
+    updates.zohoLead = {
+      ...(updates.zohoLead || profile.zohoLead || {}),
+      [WELCOME_ZOHO.domain]: domain,
+    };
+  }
+
+  const experienceRaw = String(
+    record.Total_Years_Of_Experience ||
+      record['Total Years Of Experience'] ||
+      record['Total Years Of Experience.'] ||
+      record.Years_of_Experience ||
+      record.Experience ||
+      ''
+  ).trim();
+  if (experienceRaw) {
+    const yearsNum = experienceRaw.replace(/\s*years?$/i, '').trim();
+    const experience = yearsNum ? `${yearsNum} years` : experienceRaw;
+    updates.experience = experience;
+    updates.zohoLead = {
+      ...(updates.zohoLead || profile.zohoLead || {}),
+      Total_Years_Of_Experience: yearsNum || experienceRaw,
+    };
+  }
+
+  applyZohoProgramPaymentToUpdates(updates, record, profile);
+}
+
+/** First present scalar from a Zoho Lead / IL_Users record. */
+function recordScalar(record, keys) {
+  if (!record || typeof record !== 'object') return '';
+  for (const key of keys) {
+    const v = record[key];
+    if (v == null || v === '') continue;
+    if (typeof v === 'object') continue;
+    const text = String(v).trim();
+    if (text) return text;
+  }
+  return '';
+}
+
+function recordInr(record, keys) {
+  const raw = recordScalar(record, keys);
+  if (!raw) return null;
+  const n = Number(String(raw).replace(/[^0-9.]/g, ''));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+const PROGRAM_PAYMENT_FIELDS = {
+  lep: {
+    pitched: [
+      'LEP_Pitched_Amount',
+      'LEP Pitched Amount',
+      'LEP_Pitch_Amount',
+      'LEP Pitch Amount',
+      'LEP_Course_Fee',
+      'LEP Course Fee',
+    ],
+    regAmount: ['LEP_Payment_Amount', 'LEP Payment Amount'],
+    regStatus: [
+      'LEP_Registration_Payment_Status',
+      'LEP_Payment_Status',
+      'LEP Payment Status',
+    ],
+    regTxn: ['LEP_Registration_Transaction_Id', 'LEP Registration Transaction Id'],
+    regPaidOn: ['LEP_Registration_Date', 'LEP Registration Date'],
+    enrolledAmount: ['LEP_Full_Amount', 'LEP Enrollment Amount'],
+    enrolledTxn: [
+      'LEP_Enrollment_Transaction_Id',
+      'LEP Enrollment Transaction Id',
+    ],
+    zohoPitchedKey: 'LEP_Pitched_Amount',
+    zohoRegKey: 'LEP_Payment_Amount',
+  },
+  '100bm': {
+    pitched: [
+      'BM_Pitched_Amount',
+      '100 BM Pitched Amount',
+      '100BM Pitched Amount',
+      'BM_Course_Fee',
+      '100 BM Course Fee',
+    ],
+    regAmount: [
+      'BM_Payment_Amount',
+      '100 BM Payment Amount',
+      '100BM Payment Amount',
+    ],
+    regStatus: [
+      'BM_Payment_Status',
+      '100 BM Payment Status',
+      '100BM Payment Status',
+    ],
+    regTxn: [
+      'BM_Payment_Transaction_ID',
+      '100 BM Registration Payment Transaction ID',
+    ],
+    regPaidOn: [
+      'BM_Registration_Date',
+      '100 BM Registration Date',
+      '100BM Registration Date',
+    ],
+    enrolledAmount: ['BM_Enrollment_Amount', '100 BM Enrollment Amount'],
+    enrolledTxn: ['BM_Enrollment_Transaction_Id'],
+    zohoPitchedKey: 'BM_Pitched_Amount',
+    zohoRegKey: 'BM_Payment_Amount',
+  },
+  mbw: {
+    pitched: ['MBW_Pitched_Amount', 'MBW Pitched Amount', 'MBW_Course_Fee', 'MBW Course Fee'],
+    regAmount: ['MBW_Payment_Amount', 'MBW Payment Amount'],
+    regStatus: ['MBW_Payment_Status', 'MBW Payment Status'],
+    regTxn: [
+      'MBW_Enrollment_Payment_Transaction_ID',
+      'MBW Registration Payment Transaction ID',
+    ],
+    regPaidOn: ['MBW_Registration_Date', 'MBW Registration Date'],
+    enrolledAmount: ['MBW_Full_Amount', 'MBW Enrollment Amount'],
+    enrolledTxn: ['MBW_Enrollment_Transaction_Id'],
+    zohoPitchedKey: 'MBW_Pitched_Amount',
+    zohoRegKey: 'MBW_Payment_Amount',
+  },
+};
+
+function regPaymentLooksPaid(statusRaw) {
+  return /paid|success|complete|completed/i.test(String(statusRaw || ''));
+}
+
+/**
+ * Copy pitched / registration / balance hints onto programAccess + zohoLead so the
+ * mobile app can show the real pitch (e.g. ₹1 QA) instead of stale ₹2,999 defaults.
+ */
+function applyZohoProgramPaymentToUpdates(updates, record, profile = {}) {
+  if (!record || typeof record !== 'object') return;
+
+  for (const [programId, spec] of Object.entries(PROGRAM_PAYMENT_FIELDS)) {
+    const pitched = recordInr(record, spec.pitched);
+    const regAmount = recordInr(record, spec.regAmount);
+    const regStatus = recordScalar(record, spec.regStatus);
+    const regTxn = recordScalar(record, spec.regTxn);
+    const regPaidOn = recordScalar(record, spec.regPaidOn);
+    const enrolledAmount = recordInr(record, spec.enrolledAmount);
+    const enrolledTxn = recordScalar(record, spec.enrolledTxn);
+
+    if (
+      pitched == null &&
+      regAmount == null &&
+      !regStatus &&
+      !regTxn &&
+      enrolledAmount == null &&
+      !enrolledTxn
+    ) {
+      continue;
+    }
+
+    const leadBag = {
+      ...(updates.zohoLead || profile.zohoLead || {}),
+      id: record.id || profile.zohoLeadId || profile.zohoLead?.id || null,
+    };
+
+    if (pitched != null) {
+      leadBag[spec.zohoPitchedKey] = String(pitched);
+      updates[`programAccess.${programId}.pitchedAmount`] = pitched;
+      updates[`programAccess.${programId}.courseFee`] = pitched;
+    }
+    if (regAmount != null) {
+      leadBag[spec.zohoRegKey] = String(regAmount);
+      updates[`programAccess.${programId}.registrationFee`] = regAmount;
+      updates[`programAccess.${programId}.registrationAmount`] = regAmount;
+    }
+    if (regStatus) {
+      leadBag[spec.regStatus[0]] = regStatus;
+    }
+    if (regTxn) {
+      leadBag[spec.regTxn[0]] = regTxn;
+    }
+    if (regPaidOn) {
+      leadBag[spec.regPaidOn[0]] = regPaidOn;
+    }
+    if (enrolledTxn) {
+      leadBag[spec.enrolledTxn[0]] = enrolledTxn;
+    }
+
+    const prevPaid = Number(profile.programAccess?.[programId]?.feePaid) || 0;
+    let feePaid = prevPaid;
+    const regPaid = regPaymentLooksPaid(regStatus);
+    const prevCourseFee = profile.programAccess?.[programId]?.courseFee;
+    const effectivePitched =
+      pitched ??
+      (prevCourseFee != null && Number(prevCourseFee) > 0 ? Number(prevCourseFee) : null);
+    // A quote below the registration receipt (QA pitch ₹1, registration ₹2,999 already
+    // completed) is the amount Pay balance should collect. Do not count the seat fee as
+    // having paid that quote.
+    const quoteIsBalance =
+      pitched != null && regAmount != null && pitched < regAmount && !enrolledTxn;
+    let regForPaid = regAmount;
+    if (!quoteIsBalance && effectivePitched != null && regForPaid != null && regForPaid > effectivePitched) {
+      regForPaid = effectivePitched;
+    }
+    if (!quoteIsBalance && regPaid && regForPaid != null) {
+      feePaid = Math.max(feePaid, regForPaid);
+    }
+    if (enrolledAmount != null && regPaymentLooksPaid(regStatus)) {
+      feePaid = Math.max(feePaid, enrolledAmount);
+    }
+    if (feePaid > 0 && !quoteIsBalance) {
+      updates[`programAccess.${programId}.feePaid`] = feePaid;
+    }
+
+    const courseFee = pitched ?? profile.programAccess?.[programId]?.courseFee;
+    if (quoteIsBalance) {
+      updates[`programAccess.${programId}.programBalance`] = pitched;
+    } else if (courseFee != null && feePaid < Number(courseFee)) {
+      updates[`programAccess.${programId}.programBalance`] = Number(courseFee) - feePaid;
+    }
+
+    updates.zohoLead = leadBag;
   }
 }
 
@@ -551,9 +786,9 @@ async function applyEntitlements(db, uid, record, profile = {}) {
 
   if (ent.leadStatus) updates.zohoLeadStatus = ent.leadStatus;
   if (ent.lmsUsername) updates.lmsUsername = ent.lmsUsername.toLowerCase();
-  if (ent.zohoLeadId) updates.zohoLeadId = ent.zohoLeadId;
+  if (ent.zohoLeadId) updates.zohoLeadId = String(ent.zohoLeadId);
   if (record?.LMS_User_Id) updates.moodleUserId = String(record.LMS_User_Id);
-  if (record?.id) updates.zohoIlUserId = String(record.id);
+  if (record?.ilUserRecordId) updates.zohoIlUserId = String(record.ilUserRecordId);
   if (ent.displayName && !profile.displayName) updates.displayName = ent.displayName;
 
   const batch = record?.batch || record?.Batch || record?.LEP_Batch || record?.BM_Batch;

@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LMS Task — Review &amp; Submit | Iron Lady</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="965255b4375288c1===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+tailwind.config = {
+  darkMode: 'class',
+  content: [
+    "./screens/**/*.{html,js}",
+    "./components/**/*.{html,js}",
+    "./*.html",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        primary: '#113744',
+        'primary-hover': '#0c2832',
+        'on-primary': '#ffffff',
+        secondary: '#c81018',
+        neutral: '#f7f6e4',
+        accent: '#f7f6e4',
+        surface: '#ffffff',
+        'on-surface': '#000000',
+        'on-surface-variant': '#334155',
+        'surface-dim': '#faf9f2',
+        'surface-container': '#eae8dc',
+        background: '#ffffff',
+        'text-primary': '#000000',
+        'text-secondary': '#334155',
+        'text-muted': '#64748b',
+        border: '#dcd9cc',
+        outline: '#dcd9cc',
+        'border-subtle': '#eae8dc',
+        error: '#ed1d24',
+        success: '#10b981',
+      },
+      fontFamily: {
+        sans: ['"Manrope"', 'sans-serif'],
+        display: ['"Playfair Display"', 'sans-serif'],
+        headline: ['"Playfair Display"', 'sans-serif'],
+        title: ['"Playfair Display"', 'sans-serif'],
+        body: ['"Manrope"', 'sans-serif'],
+        label: ['"Manrope"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['36px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '1.25', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '1.5', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '1.5', fontWeight: '500' }],
+      },
+      borderRadius: {
+        sm: '2px',
+        DEFAULT: '4px',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
+        full: '9999px',
+      },
+      spacing: {
+        xs: '4px',
+        sm: '8px',
+        md: '16px',
+        lg: '24px',
+        xl: '32px',
+      },
+      transitionDuration: {
+        fast: '150ms',
+        standard: '250ms',
+      },
+      transitionTimingFunction: {
+        fast: 'ease-out',
+        standard: 'ease-in-out',
+      },
+    },
+  },
+  plugins: [],
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface-dim text-text-primary font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- Top Header Bar (Identical Shell) -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-border px-lg py-sm flex items-center justify-between gap-md">
+      <div class="flex items-center gap-md">
+        <div class="flex items-center gap-sm">
+          <img src="data:image/jpeg;base64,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" alt="Iron Lady Crest" class="w-9 h-9 rounded-lg object-cover border border-border" data-stitch-original-src="8849cf3c2e73e4aa===../../assets/94551e2ed72376351be0b4fcaf52433dbdb483427f0dc4786e09311523182234.jpg">
+          <div class="flex items-baseline gap-sm">
+            <span class="font-headline text-title-lg text-primary tracking-tight" data-design-text-token="title-lg">Iron Lady</span>
+            <span class="px-sm py-xs rounded bg-neutral border border-border text-label-sm font-semibold text-secondary" data-design-text-token="label-sm">LMS</span>
+          </div>
+        </div>
+        <span class="hidden sm:inline-block h-5 w-px bg-border"></span>
+        <span class="hidden sm:inline-block text-body-sm text-text-secondary font-medium" data-design-text-token="body-sm">LEP Cohort #49 · Module 2</span>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <div class="flex items-center gap-sm px-md py-xs rounded-full bg-neutral border border-border">
+          <span class="material-symbols-outlined text-secondary text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;">local_fire_department</span>
+          <div class="flex items-baseline gap-xs">
+            <span class="text-label-sm font-bold text-primary tabular-nums" data-design-text-token="label-sm">12</span>
+            <span class="text-label-sm text-text-secondary" data-design-text-token="label-sm">Days Streak</span>
+          </div>
+        </div>
+
+        <button type="button" aria-label="Notifications" class="relative w-10 h-10 rounded-full bg-surface-container hover:bg-neutral border border-border flex items-center justify-center text-primary transition duration-fast">
+          <span class="material-symbols-outlined text-title-lg">notifications</span>
+          <span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-secondary text-on-primary text-label-sm font-bold flex items-center justify-center tabular-nums" data-design-text-token="label-sm">2</span>
+        </button>
+
+        <button type="button" class="flex items-center gap-sm pl-xs pr-sm py-xs rounded-full hover:bg-surface-container transition duration-fast">
+          <div class="w-9 h-9 rounded-full bg-primary text-on-primary font-semibold text-body-sm flex items-center justify-center" data-design-text-token="body-sm">AR</div>
+          <span class="hidden md:inline text-body-sm font-semibold text-primary" data-design-text-token="body-sm">Ananya Rao</span>
+          <span class="material-symbols-outlined text-text-secondary text-body-md">expand_more</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- App Shell Body -->
+    <div class="flex-1 flex min-h-screen">
+      <!-- Left Sidebar Navigation (Identical Shell) -->
+      <aside class="w-24 min-h-screen bg-surface border-r border-border py-lg px-sm flex flex-col items-center gap-sm shrink-0">
+        <nav aria-label="Main navigation" class="flex flex-col items-center gap-sm w-full">
+          <a href="#home" class="w-full py-sm px-xs rounded-xl bg-secondary text-on-primary flex flex-col items-center gap-xs shadow-sm transition duration-fast">
+            <span class="material-symbols-outlined text-headline-sm" style="font-variation-settings: &#39;FILL&#39; 1;">home</span>
+            <span class="text-label-sm font-semibold" data-design-text-token="label-sm">Home</span>
+          </a>
+          <a href="#calendar" class="w-full py-sm px-xs rounded-xl text-text-secondary hover:bg-surface-container hover:text-primary flex flex-col items-center gap-xs transition duration-fast">
+            <span class="material-symbols-outlined text-headline-sm">calendar_month</span>
+            <span class="text-label-sm font-medium" data-design-text-token="label-sm">Calendar</span>
+          </a>
+          <a href="#progress" class="w-full py-sm px-xs rounded-xl text-text-secondary hover:bg-surface-container hover:text-primary flex flex-col items-center gap-xs transition duration-fast">
+            <span class="material-symbols-outlined text-headline-sm">monitoring</span>
+            <span class="text-label-sm font-medium" data-design-text-token="label-sm">Progress</span>
+          </a>
+          <a href="#support" class="w-full py-sm px-xs rounded-xl text-text-secondary hover:bg-surface-container hover:text-primary flex flex-col items-center gap-xs transition duration-fast">
+            <span class="material-symbols-outlined text-headline-sm">headset_mic</span>
+            <span class="text-label-sm font-medium" data-design-text-token="label-sm">Support</span>
+          </a>
+          <a href="#profile" class="w-full py-sm px-xs rounded-xl text-text-secondary hover:bg-surface-container hover:text-primary flex flex-col items-center gap-xs transition duration-fast">
+            <span class="material-symbols-outlined text-headline-sm">person</span>
+            <span class="text-label-sm font-medium" data-design-text-token="label-sm">Profile</span>
+          </a>
+        </nav>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-lg flex flex-col gap-lg max-w-7xl mx-auto w-full">
+        <!-- Task Header Banner -->
+        <section class="bg-surface border border-border rounded-xl p-lg flex flex-wrap items-center justify-between gap-md shadow-sm">
+          <div class="flex items-center gap-md">
+            <div class="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: &#39;FILL&#39; 1;">movie</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <h1 class="font-headline text-headline-md text-primary text-balance" data-design-text-token="headline-md">Core Brand Video Script</h1>
+              <p class="font-body text-body-sm text-text-secondary text-pretty" data-design-text-token="body-sm">Review your complete brand narrative and record your 2-minute executive pitch.</p>
+            </div>
+          </div>
+          <div class="inline-flex items-center gap-sm px-md py-sm rounded-full bg-neutral border border-border text-primary">
+            <span class="material-symbols-outlined text-success text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">verified</span>
+            <span class="text-body-sm font-semibold" data-design-text-token="body-sm">Ready to Record</span>
+          </div>
+        </section>
+
+        <!-- 4-Step Progress Stepper (Step 4 Active) -->
+        <section aria-label="Task steps" class="bg-surface border border-border rounded-xl px-lg py-md">
+          <ol class="grid grid-cols-4 gap-md items-center">
+            <li class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-full bg-success text-on-primary text-body-sm font-bold flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-body-md">check</span>
+              </span>
+              <span class="text-body-sm font-semibold text-primary" data-design-text-token="body-sm">Introduction</span>
+            </li>
+            <li class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-full bg-success text-on-primary text-body-sm font-bold flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-body-md">check</span>
+              </span>
+              <span class="text-body-sm font-semibold text-primary" data-design-text-token="body-sm">Key Stories</span>
+            </li>
+            <li class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-full bg-success text-on-primary text-body-sm font-bold flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-body-md">check</span>
+              </span>
+              <span class="text-body-sm font-semibold text-primary" data-design-text-token="body-sm">Future Vision</span>
+            </li>
+            <li class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-full bg-secondary text-on-primary text-body-sm font-bold flex items-center justify-center shrink-0 tabular-nums" data-design-text-token="body-sm">4</span>
+              <span class="text-body-sm font-semibold text-secondary" data-design-text-token="body-sm">Review &amp; Submit</span>
+            </li>
+          </ol>
+        </section>
+
+        <!-- Two-Column Review & Recording Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
+          <!-- Left Column: Full Assembled Script -->
+          <section class="lg:col-span-7 bg-surface border border-border rounded-xl overflow-hidden shadow-sm">
+            <div class="bg-neutral border-b border-border px-lg py-md flex items-center justify-between gap-md">
+              <div class="flex flex-col">
+                <h2 class="font-headline text-title-lg text-primary" data-design-text-token="title-lg">Complete Brand Script</h2>
+                <p class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">Estimated speaking time: 2 min 10 sec · 284 words</p>
+              </div>
+              <button type="button" class="px-md py-xs rounded-full bg-surface border border-border hover:border-primary text-primary text-label-sm font-semibold flex items-center gap-xs transition duration-fast">
+                <span class="material-symbols-outlined text-body-sm">content_copy</span>
+                <span data-design-text-token="label-sm">Copy Script</span>
+              </button>
+            </div>
+
+            <div class="p-lg flex flex-col gap-lg">
+              <!-- Section 1 -->
+              <div class="flex flex-col gap-sm pb-md border-b border-border-subtle">
+                <div class="flex items-center justify-between">
+                  <span class="text-label-sm font-bold uppercase tracking-wider text-secondary" data-design-text-token="label-sm">Part 1 · Introduction &amp; Positioning</span>
+                  <button type="button" class="text-label-sm font-semibold text-primary hover:text-secondary flex items-center gap-xs">
+                    <span class="material-symbols-outlined text-body-sm">edit</span>
+                    <span data-design-text-token="label-sm">Edit</span>
+                  </button>
+                </div>
+                <p class="font-body text-body-md text-text-primary leading-relaxed text-pretty max-w-prose" data-design-text-token="body-md">
+                  Hi, I&#39;m <strong class="text-primary">Ananya Rao</strong>. I am a VP of Engineering supporting enterprise organisations in scaling resilient cloud platforms. While most engineering leaders focus solely on delivery velocity, I specialise in operational efficiency and boardroom-ready technical strategy.
+                </p>
+              </div>
+
+              <!-- Section 2 -->
+              <div class="flex flex-col gap-sm pb-md border-b border-border-subtle">
+                <div class="flex items-center justify-between">
+                  <span class="text-label-sm font-bold uppercase tracking-wider text-secondary" data-design-text-token="label-sm">Part 2 · Key Defining Stories</span>
+                  <button type="button" class="text-label-sm font-semibold text-primary hover:text-secondary flex items-center gap-xs">
+                    <span class="material-symbols-outlined text-body-sm">edit</span>
+                    <span data-design-text-token="label-sm">Edit</span>
+                  </button>
+                </div>
+                <p class="font-body text-body-md text-text-primary leading-relaxed text-pretty max-w-prose" data-design-text-token="body-md">
+                  During a high-stakes platform migration across 140 engineers, I introduced a cross-functional reliability framework that cut deployment downtime by 64% within two quarters while unlocking ₹18 Cr in annual infrastructure savings.
+                </p>
+              </div>
+
+              <!-- Section 3 -->
+              <div class="flex flex-col gap-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-label-sm font-bold uppercase tracking-wider text-secondary" data-design-text-token="label-sm">Part 3 · Future Vision</span>
+                  <button type="button" class="text-label-sm font-semibold text-primary hover:text-secondary flex items-center gap-xs">
+                    <span class="material-symbols-outlined text-body-sm">edit</span>
+                    <span data-design-text-token="label-sm">Edit</span>
+                  </button>
+                </div>
+                <p class="font-body text-body-md text-text-primary leading-relaxed text-pretty max-w-prose" data-design-text-token="body-md">
+                  Over the next three years, I am stepping into a Chief Technology Officer mandate—shaping AI governance and mentoring women engineering directors into executive boardrooms.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Right Column: Script Summary & Submit -->
+          <div class="lg:col-span-5 flex flex-col gap-md">
+            <!-- Next Task Preview Card -->
+            <section class="bg-primary text-on-primary rounded-xl p-lg shadow-md flex flex-col gap-md">
+              <div class="flex items-center justify-between">
+                <h2 class="font-headline text-title-lg text-on-primary" data-design-text-token="title-lg">Task 1 · Script Only</h2>
+                <span class="px-sm py-xs rounded-full bg-on-primary/10 text-accent text-label-sm font-semibold" data-design-text-token="label-sm">284 Words</span>
+              </div>
+              <p class="font-body text-body-sm text-on-primary/90 text-pretty" data-design-text-token="body-sm">
+                Submit your completed 3-part Core Brand Video Script now. Once submitted, you’ll unlock <strong class="text-on-primary">Task 2: Imperfect Brand Video Session</strong> to record your video.
+              </p>
+              <div class="bg-on-primary/10 border border-on-primary/20 rounded-xl p-md flex items-center gap-md">
+                <span class="material-symbols-outlined text-accent text-headline-sm" style="font-variation-settings: &#39;FILL&#39; 1;">videocam</span>
+                <div class="flex flex-col">
+                  <span class="text-label-sm font-semibold text-accent" data-design-text-token="label-sm">Up Next · Task 2</span>
+                  <span class="text-body-sm font-semibold text-on-primary" data-design-text-token="body-sm">Imperfect Brand Video Session</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Submission Checklist Card -->
+            <section class="bg-surface border border-border rounded-xl p-lg flex flex-col gap-md shadow-sm">
+              <h3 class="font-headline text-title-lg text-primary" data-design-text-token="title-lg">Submission Checklist</h3>
+              <ul class="flex flex-col gap-sm">
+                <li class="flex items-center gap-sm text-body-sm text-text-primary">
+                  <span class="material-symbols-outlined text-success text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+                  <span data-design-text-token="body-sm">Part 1 – Introduction &amp; Positioning complete</span>
+                </li>
+                <li class="flex items-center gap-sm text-body-sm text-text-primary">
+                  <span class="material-symbols-outlined text-success text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+                  <span data-design-text-token="body-sm">Part 2 – Key defining stories added</span>
+                </li>
+                <li class="flex items-center gap-sm text-body-sm text-text-primary">
+                  <span class="material-symbols-outlined text-success text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+                  <span data-design-text-token="body-sm">Part 3 – Future boardroom vision defined</span>
+                </li>
+              </ul>
+
+              <button type="button" class="w-full py-sm px-lg rounded-full bg-secondary hover:bg-primary text-on-primary text-body-sm font-semibold flex items-center justify-center gap-sm transition duration-fast shadow-sm">
+                <span data-design-text-token="body-sm">Submit Script Task</span>
+                <span class="material-symbols-outlined text-body-md">arrow_forward</span>
+              </button>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

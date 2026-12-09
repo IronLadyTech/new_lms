@@ -1,6 +1,13 @@
 import { DELTA_COLUMNS, DELTA_TIMELINES, DELTA_TEMPLATE_ID } from '../deltaTableTemplate';
 import { ERRC_COLUMNS, ERRC_DEFAULT_TASKS } from '../errcTemplate';
 import {
+  BRAND_VIDEO_SCRIPT_WIZARD,
+  BRAND_VIDEO_TASK_HEADLINE,
+  BRAND_VIDEO_TASK_SUBTITLE,
+  brandVideoScriptFields,
+  isBrandVideoScriptComplete,
+} from './brandVideoScriptTemplate';
+import {
   STRATEGY_FULL_SECTIONS,
   STRATEGY_PROBLEM_SECTIONS,
   createStrategyFields,
@@ -605,130 +612,89 @@ export const FORM_TEMPLATES = {
       },
     ],
   },
+  /*
+   * Core stories (100BM Preparation). The full story is told in the IL
+   * structure: heading, timeline, villain, entry of the heroine, what she
+   * brought in, outcome, credibility. Three stories.
+   *
+   * Stories 1 and 2 used to be one free-text "full story" box. That box stays as
+   * a `legacy` field so a story written before is still shown, never asked again.
+   */
   [TEMPLATE_IDS.CORE_BRAND_STORY]: {
     type: 'fields',
     submitLabel: 'Submit core stories',
-    fields: [
-      {
-        key: 'story1Title',
-        label: 'Core story 1 — title / heading',
-        type: 'text',
-        required: true,
-        section: 'Core story 1',
-      },
-      {
-        key: 'story1Body',
-        label: 'Core story 1 — full story',
-        type: 'textarea',
-        required: true,
-        section: 'Core story 1',
-        rows: 5,
-      },
-      {
-        key: 'story2Title',
-        label: 'Core story 2 — title / heading',
-        type: 'text',
-        required: true,
-        section: 'Core story 2',
-      },
-      {
-        key: 'story2Body',
-        label: 'Core story 2 — full story',
-        type: 'textarea',
-        required: true,
-        section: 'Core story 2',
-        rows: 5,
-      },
-    ],
+    fields: [1, 2, 3].flatMap((n) => {
+      const section = `Story ${n}`;
+      return [
+        { key: `story${n}Title`, label: 'Heading', type: 'text', required: true, section },
+        {
+          key: `story${n}Timeline`,
+          label: 'Timeline',
+          hint: 'For example: 2017–2020',
+          type: 'text',
+          required: true,
+          section,
+        },
+        { key: `story${n}Villain`, label: 'Villain', type: 'textarea', rows: 3, required: true, section },
+        {
+          key: `story${n}Heroine`,
+          label: 'Entry of Heroine',
+          type: 'textarea',
+          rows: 3,
+          required: true,
+          section,
+        },
+        {
+          key: `story${n}Methodology`,
+          label: 'Methodology / What I brought in',
+          type: 'textarea',
+          rows: 3,
+          required: true,
+          section,
+        },
+        {
+          key: `story${n}Outcome`,
+          label: 'Outcome / Climax',
+          type: 'textarea',
+          rows: 3,
+          required: true,
+          section,
+        },
+        {
+          key: `story${n}Credibility`,
+          label: 'Credibility',
+          type: 'textarea',
+          rows: 3,
+          required: true,
+          section,
+        },
+        ...(n < 3
+          ? [
+              {
+                key: `story${n}Body`,
+                label: 'Full story',
+                type: 'textarea',
+                rows: 5,
+                legacy: true,
+                section,
+              },
+            ]
+          : []),
+      ];
+    }),
   },
   [TEMPLATE_IDS.BRAND_VIDEO_SCRIPT]: {
     type: 'fields',
-    submitLabel: 'Submit video script',
-    fields: [
-      {
-        key: 'introName',
-        label: 'Introduction — name',
-        type: 'text',
-        placeholder: "Hi, I'm …",
-        required: true,
-        section: 'Part 1 — Introduction',
-      },
-      {
-        key: 'specialistRole',
-        label: 'I am … (specialist / role)',
-        type: 'text',
-        required: true,
-        section: 'Part 1 — Introduction',
-      },
-      {
-        key: 'coreValueAdd',
-        label: 'I support orgs / people in … (core value add)',
-        type: 'textarea',
-        required: true,
-        section: 'Part 1 — Introduction',
-      },
-      {
-        key: 'functionFocus',
-        label: 'While most … (your function) people focus on …',
-        type: 'textarea',
-        required: true,
-        section: 'Part 1 — Introduction',
-      },
-      {
-        key: 'specialization',
-        label: 'I specialize in … (key differentiation)',
-        type: 'textarea',
-        required: true,
-        section: 'Part 1 — Introduction',
-      },
-      {
-        key: 'awardsCredentials',
-        label: 'Awards, certificates, top companies (optional)',
-        type: 'textarea',
-        required: false,
-        section: 'Part 1 — Introduction',
-      },
-      {
-        key: 'story1',
-        label: 'Story 1 — year, heading, numbers, villain + credibility',
-        type: 'textarea',
-        required: true,
-        section: 'Part 2 — Key stories',
-        rows: 4,
-      },
-      {
-        key: 'story2',
-        label: 'Story 2 — year, heading, villain + credibility',
-        type: 'textarea',
-        required: true,
-        section: 'Part 2 — Key stories',
-        rows: 4,
-      },
-      {
-        key: 'story3',
-        label: 'Story 3 (optional)',
-        type: 'textarea',
-        required: false,
-        section: 'Part 2 — Key stories',
-        rows: 3,
-      },
-      {
-        key: 'experience',
-        label: 'Companies / situations and methodology mastered',
-        type: 'textarea',
-        required: true,
-        section: 'Part 3 — Future vision',
-        rows: 4,
-      },
-      {
-        key: 'futureMission',
-        label: 'I look forward to … (future / mission / contribution)',
-        type: 'textarea',
-        required: true,
-        section: 'Part 3 — Future vision',
-        rows: 3,
-      },
-    ],
+    submitLabel: 'Review & submit video script',
+    wizardSteps: BRAND_VIDEO_SCRIPT_WIZARD,
+    scriptPreview: true,
+    taskHeadline: BRAND_VIDEO_TASK_HEADLINE,
+    taskSubtitle: BRAND_VIDEO_TASK_SUBTITLE,
+    practiceBadge: true,
+    proTip:
+      'Keep your stories focused, include numbers where possible, and highlight the impact you created.',
+    fields: brandVideoScriptFields(),
+    isComplete: (fields) => isBrandVideoScriptComplete(fields),
   },
   [TEMPLATE_IDS.CSUITE_STORIES]: {
     type: 'fields',

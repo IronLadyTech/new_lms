@@ -113,17 +113,14 @@ export function getUnlockedPhaseIds(taskStates, profile = null) {
   return new Set(BM100_PROGRAM_SECTIONS.filter((s) => progress[s.id]?.unlocked).map((s) => s.id));
 }
 
+/** The first open section not yet done, in course order (Preparation, Onboarding, Phase 1…). */
 export function getCurrentSectionId(sectionProgress) {
-  const prep = sectionProgress.onboarding;
-  if (prep && prep.status !== BM100_SECTION_STATUS.DONE) return 'onboarding';
-
   for (const section of BM100_PROGRAM_SECTIONS) {
-    if (section.id === 'onboarding') continue;
     const p = sectionProgress[section.id];
     if (p?.unlocked && p.status !== BM100_SECTION_STATUS.DONE) return section.id;
   }
 
-  return 'onboarding';
+  return BM100_PROGRAM_SECTIONS[0].id;
 }
 
 export function getTotalMilestones(sectionProgress) {

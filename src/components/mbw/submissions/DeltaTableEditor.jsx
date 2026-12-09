@@ -3,6 +3,7 @@ import {
   DELTA_COLUMNS,
   DELTA_TEMPLATE_ID,
   createDeltaRows,
+  deltaTimelineHeading,
   isDeltaTableComplete,
 } from '../../../data/deltaTableTemplate';
 
@@ -52,7 +53,7 @@ export default function DeltaTableEditor({ task, submission, canSubmit, onSave }
       <div className="mbw-errc__cards">
         {rows.map((row, rowIdx) => (
           <div key={row.timeline} className="mbw-errc-card">
-            <p className="mbw-errc-card__task">{row.timeline}</p>
+            <p className="mbw-errc-card__task">{deltaTimelineHeading(row.timeline)}</p>
             {DELTA_COLUMNS.map((col) => (
               <label key={col.key} className="mbw-errc-card__field">
                 <span>{col.label}</span>
@@ -84,7 +85,7 @@ export default function DeltaTableEditor({ task, submission, canSubmit, onSave }
             {rows.map((row, rowIdx) => (
               <tr key={row.timeline}>
                 <th scope="row" className="mbw-errc__task-label">
-                  {row.timeline}
+                  {deltaTimelineHeading(row.timeline)}
                 </th>
                 {DELTA_COLUMNS.map((col) => (
                   <td key={col.key}>

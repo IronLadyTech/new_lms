@@ -59,3 +59,19 @@ describe('parseLeadEntitlements — the statuses Zoho actually holds', () => {
     expect(ent.paymentStatus).toBe('paid');
   });
 });
+
+describe('programme guess ignores field names and our own write-back', () => {
+  it('a Follow Up lead with Remarks_100BM and Enrolled_Courses gets no programme', () => {
+    const ent = zohoFieldMap.parseLeadEntitlements({
+      Lead_Status: 'Follow Up',
+      Remarks_100BM: null,
+      BM_Welcome_Call: 'Pending',
+      Enrolled_Courses: '100 Board Members',
+    });
+    expect(ent.program).toBe(null);
+  });
+
+  it('still reads a programme named in a field value', () => {
+    expect(zohoFieldMap.parseLeadEntitlements({ Lead_Status: 'Interested', Next_Program: '100 Board Members' }).program).toBe('100bm');
+  });
+});

@@ -59,10 +59,22 @@ function generateFallback(ctx, job, lastId) {
           job: 'nudge',
           source: 'fallback',
         });
+      }
+      // Too early: nothing open left, the next phase opens on a known date.
+      const nextUnlock = (ctx.upcomingUnlocks || []).find((u) => u?.opensLabel);
+      if (!next && nextUnlock) {
+        candidates.unshift({
+          id: `home-early-${nextUnlock.opensOn}`,
+          message: name
+            ? `${name}, you're ahead. ${nextUnlock.phase} opens ${nextUnlock.opensLabel}. Until then, watch the 27 Principles, a C-Suite League story or an Iron Lady Army podcast.`
+            : `You're ahead. ${nextUnlock.phase} opens ${nextUnlock.opensLabel}. Until then, watch the 27 Principles, a C-Suite League story or an Iron Lady Army podcast.`,
+          job: 'nudge',
+          source: 'fallback',
+        });
       } else if (pct >= 100) {
         candidates.push({
           id: 'home-done',
-          message: `${prog} tasks are complete. Check Engage for what's happening in your cohort.`,
+          message: `${prog} tasks are complete. With the time you have, watch a C-Suite League story or play an Iron Lady Army podcast.`,
           job: 'nudge',
           source: 'fallback',
         });

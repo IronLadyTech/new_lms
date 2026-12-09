@@ -1,0 +1,210 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redesign — Core Story Practice: Story 3 &amp; Submit (Mobile) | Iron Lady</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="965255b4375288c1===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+tailwind.config = {
+  darkMode: 'class',
+  content: [
+    "./screens/**/*.{html,js}",
+    "./components/**/*.{html,js}",
+    "./*.html",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        primary: '#113744',
+        'primary-hover': '#0c2832',
+        'on-primary': '#ffffff',
+        secondary: '#c81018',
+        neutral: '#f7f6e4',
+        accent: '#f7f6e4',
+        surface: '#ffffff',
+        'on-surface': '#000000',
+        'on-surface-variant': '#334155',
+        'surface-dim': '#faf9f2',
+        'surface-container': '#eae8dc',
+        background: '#ffffff',
+        'text-primary': '#000000',
+        'text-secondary': '#334155',
+        'text-muted': '#64748b',
+        border: '#dcd9cc',
+        outline: '#dcd9cc',
+        'border-subtle': '#eae8dc',
+        error: '#ed1d24',
+        success: '#10b981',
+      },
+      fontFamily: {
+        sans: ['"Manrope"', 'sans-serif'],
+        display: ['"Playfair Display"', 'sans-serif'],
+        headline: ['"Playfair Display"', 'sans-serif'],
+        title: ['"Playfair Display"', 'sans-serif'],
+        body: ['"Manrope"', 'sans-serif'],
+        label: ['"Manrope"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['36px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '1.25', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '1.5', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '1.5', fontWeight: '500' }],
+      },
+      borderRadius: {
+        sm: '2px',
+        DEFAULT: '4px',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
+        full: '9999px',
+      },
+      spacing: {
+        xs: '4px',
+        sm: '8px',
+        md: '16px',
+        lg: '24px',
+        xl: '32px',
+      },
+      transitionDuration: {
+        fast: '150ms',
+        standard: '250ms',
+      },
+      transitionTimingFunction: {
+        fast: 'ease-out',
+        standard: 'ease-in-out',
+      },
+    },
+  },
+  plugins: [],
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface-dim text-text-primary font-body antialiased">
+  <div class="min-h-screen flex flex-col max-w-md mx-auto bg-surface-dim">
+    <!-- Native Full-Width Task Header -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary px-md py-md flex flex-col gap-sm shadow-sm">
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm min-w-0">
+          <a href="../lms-redesign-core-story/CoreStoryPracticeRedesign.html" aria-label="Back to Story 1" class="w-9 h-9 rounded-full bg-on-primary/15 hover:bg-on-primary/25 flex items-center justify-center text-on-primary shrink-0">
+            <span class="material-symbols-outlined text-title-lg">arrow_back</span>
+          </a>
+          <div class="flex flex-col min-w-0">
+            <span class="text-label-sm font-semibold text-accent" data-design-text-token="label-sm">100 Board Members · Prep 1</span>
+            <h1 class="font-headline text-title-lg text-on-primary" data-design-text-token="title-lg">Core story Practice</h1>
+          </div>
+        </div>
+        <a href="../lms-flow-onboarding-continuation/OnboardingContinuation.html" class="px-md py-xs rounded-full bg-on-primary/15 hover:bg-on-primary/25 text-on-primary text-label-sm font-semibold shrink-0 transition duration-fast" data-design-text-token="label-sm">Skip</a>
+      </div>
+
+      <!-- 3-Story Step Progress (All 3 filled) -->
+      <div class="grid grid-cols-3 gap-xs">
+        <div class="h-1.5 rounded-full bg-secondary"></div>
+        <div class="h-1.5 rounded-full bg-secondary"></div>
+        <div class="h-1.5 rounded-full bg-secondary"></div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-md py-md flex flex-col gap-md">
+      <!-- Compact Session Recording Bar (Already Watched or Watch Anytime) -->
+      <a href="../lms-redesign-session-bridge/SessionToTaskBridge.html" class="bg-neutral border border-border rounded-xl px-md py-sm flex items-center justify-between gap-sm hover:bg-surface-container transition duration-fast">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-success text-title-lg shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          <span class="text-label-sm font-semibold text-primary" data-design-text-token="label-sm">Session 1 Recording · Watched</span>
+        </div>
+        <span class="text-label-sm font-semibold text-secondary shrink-0" data-design-text-token="label-sm">Rewatch</span>
+      </a>
+
+      <!-- Story Switcher (Stories 1 & 2 Completed, Story 3 Active) -->
+      <div role="tablist" aria-label="Core stories" class="grid grid-cols-3 gap-xs p-xs rounded-xl bg-surface-container border border-border">
+        <a href="../lms-redesign-core-story/CoreStoryPracticeRedesign.html" class="py-sm px-xs rounded-lg bg-surface text-primary text-label-sm font-semibold flex items-center justify-center gap-xs" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-success text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          <span>Story 1</span>
+        </a>
+        <a href="../lms-redesign-core-story/CoreStoryPracticeRedesign.html" class="py-sm px-xs rounded-lg bg-surface text-primary text-label-sm font-semibold flex items-center justify-center gap-xs" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-success text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+          <span>Story 2</span>
+        </a>
+        <div class="py-sm px-xs rounded-lg bg-primary text-on-primary text-label-sm font-semibold flex items-center justify-center gap-xs" data-design-text-token="label-sm">
+          <span>Story 3</span>
+        </div>
+      </div>
+
+      <!-- Story 3 Active Card -->
+      <section class="bg-surface border border-border rounded-xl p-md flex flex-col gap-md shadow-sm">
+        <div class="flex items-center justify-between gap-sm pb-sm border-b border-border-subtle">
+          <h2 class="font-headline text-title-lg text-primary" data-design-text-token="title-lg">Story 3 · Boardroom Impact</h2>
+          <span class="px-sm py-xs rounded-full bg-neutral border border-border text-label-sm font-semibold text-secondary shrink-0" data-design-text-token="label-sm">3 of 3</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="flex flex-col gap-xs">
+            <label for="s3-heading" class="text-label-sm font-semibold text-primary" data-design-text-token="label-sm">Heading</label>
+            <input id="s3-heading" type="text" value="Global Cloud Scale-Up" class="w-full bg-surface-dim border border-border focus:border-primary focus:ring-0 rounded-lg px-sm py-sm text-body-sm text-text-primary">
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="s3-timeline" class="text-label-sm font-semibold text-primary" data-design-text-token="label-sm">Timeline</label>
+            <input id="s3-timeline" type="text" value="2022–Present" class="w-full bg-surface-dim border border-border focus:border-primary focus:ring-0 rounded-lg px-sm py-sm text-body-sm text-text-primary tabular-nums">
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="s3-villain" class="text-label-sm font-semibold text-primary" data-design-text-token="label-sm">Villain</label>
+          <input id="s3-villain" type="text" value="Fragmented regional systems slowing enterprise launches" class="w-full bg-surface-dim border border-border focus:border-primary focus:ring-0 rounded-lg px-md py-sm text-body-sm text-text-primary">
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="s3-heroine" class="text-label-sm font-semibold text-primary" data-design-text-token="label-sm">Entry of Heroine</label>
+          <input id="s3-heroine" type="text" value="Took over platform architecture across 140 engineers" class="w-full bg-surface-dim border border-border focus:border-primary focus:ring-0 rounded-lg px-md py-sm text-body-sm text-text-primary">
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="s3-method" class="text-label-sm font-semibold text-primary" data-design-text-token="label-sm">Methodology / What I brought in</label>
+          <textarea id="s3-method" rows="2" class="w-full bg-surface-dim border border-border focus:border-primary focus:ring-0 rounded-lg px-md py-sm text-body-sm text-text-primary">Unified deployment pipelines and weekly executive reliability reviews.</textarea>
+        </div>
+
+        <div class="flex flex-col gap-xs pt-xs border-t border-border-subtle">
+          <label for="s3-outcome" class="text-label-sm font-semibold text-primary" data-design-text-token="label-sm">Outcome / Climax</label>
+          <input id="s3-outcome" type="text" value="Cut downtime by 64% and unlocked ₹18 Cr annual savings" class="w-full bg-surface-dim border border-border focus:border-primary focus:ring-0 rounded-lg px-md py-sm text-body-sm text-text-primary">
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="s3-credibility" class="text-label-sm font-semibold text-primary" data-design-text-token="label-sm">Credibility</label>
+          <input id="s3-credibility" type="text" value="Board commendation &amp; CTO Leadership Award 2024" class="w-full bg-surface-dim border border-border focus:border-primary focus:ring-0 rounded-lg px-md py-sm text-body-sm text-text-primary">
+        </div>
+      </section>
+
+      <!-- Final Story 3 Submit Action Bar -->
+      <footer class="w-full pt-xs pb-md flex items-center gap-sm">
+        <a href="../lms-redesign-core-story/CoreStoryPracticeRedesign.html" class="px-md py-sm rounded-full bg-surface border border-border hover:bg-neutral text-primary text-body-sm font-medium shrink-0 transition duration-fast" data-design-text-token="body-sm">Save Draft</a>
+        <a href="../lms-flow-onboarding-continuation/OnboardingContinuation.html" class="flex-1 py-sm px-md rounded-full bg-secondary hover:bg-primary text-on-primary text-body-sm font-medium flex items-center justify-center gap-sm shadow-sm transition duration-fast" data-design-text-token="body-sm">
+          <span>Submit Core Stories</span>
+          <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;">check_circle</span>
+        </a>
+      </footer>
+    </main>
+  </div>
+
+
+</body></html>

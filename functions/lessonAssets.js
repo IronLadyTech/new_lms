@@ -52,6 +52,22 @@ LESSON_ASSETS['lep-day3-5-rituals'] = {
   url: 'https://d3jv3ztk062m9h.cloudfront.net/videos/LEP%205%20Rituals/output/Practicing%20the%205%20Daily%20Rituals%20of%20Iron%20Lady.m3u8',
 };
 
+/*
+ * 100BM, Preparation — the same 27 Principles and 5 Rituals recordings, by
+ * reference. Preparation is open to every 100BM learner (the section has no
+ * payment gate), so these are free lessons here.
+ */
+LESSON_ASSETS['bm100-prep-27-principles'] = {
+  program: '100bm',
+  requiresPaid: false,
+  url: LESSON_ASSETS['mbw-principles'].url,
+};
+LESSON_ASSETS['bm100-prep-5-rituals'] = {
+  program: '100bm',
+  requiresPaid: false,
+  url: LESSON_ASSETS['lep-day3-5-rituals'].url,
+};
+
 /** Firestore collection holding per-batch overrides. Staff write, learners never read. */
 const LESSON_MEDIA = 'lesson_media';
 

@@ -18,36 +18,56 @@ const BM = PROGRAMS.BM;
 const NAMES = PROGRAM_NAMES['100bm'];
 
 const T = {
-  coreStory: { id: 'bm100-wk1-4', title: 'Core Story Practice Session', type: 'video' },
+  coreStory: { id: 'bm100-wk1-4', title: 'Core story Practice Session', type: 'video' },
   milestone: { id: 'bm100-wk1-1', title: 'Milestone Table Practice Session', type: 'form' },
   brandVideo: { id: 'bm100-onb-brand-video', title: 'Brand Creation Video', type: 'video' },
   resume: { id: 'bm100-onb-resume', title: 'Resume Preparation', type: 'file' },
-  image: { id: 'bm100-wk1', title: 'Session 1 — Board Member Image Creation', type: 'video' },
+  image: { id: 'bm100-wk1', title: 'Session 1 Board Member Image Creation', type: 'video' },
   imperfect: { id: 'bm100-wk2', title: 'Imperfect Brand Video Session', type: 'video' },
   diffBrand: { id: 'bm100-wk3', title: 'Resume and Differentiated Brand', type: 'file' },
   midLevel: {
     id: 'bm100-wk4',
-    title: 'Session 2 — Mid Level Performance Excellence',
+    title: 'Session 2 – Mid Level Performance excellence',
     type: 'video',
   },
   theme: { id: 'bm100-wk5', title: 'Theme Management', type: 'form' },
-  preCapability: { id: 'bm100-wk6', title: 'Pre Session on Capability Matrix', type: 'form' },
+  preCapability: {
+    id: 'bm100-wk6',
+    title: 'Pre session - Leadership Super Power - Capability matrix',
+    type: 'form',
+  },
   superPower: {
     id: 'bm100-wk7',
-    title: 'Session 3 — Leadership Super Power & Capability Matrix',
+    title: 'Session 3 - Leadership Super Power - Capability matrix',
     type: 'video',
   },
-  postCapability: { id: 'bm100-wk8', title: 'Post Session on Capability Matrix', type: 'form' },
-  prePitch: { id: 'bm100-wk9', title: 'Pre-Session on Pitch', type: 'form' },
+  postCapability: {
+    id: 'bm100-wk8',
+    title: 'Post session - Leadership Super Power - Capability matrix',
+    type: 'form',
+  },
+  prePitch: {
+    id: 'bm100-wk9',
+    title: 'Pre-Session on Pitching and influencing tactics',
+    type: 'form',
+  },
   pitching: {
     id: 'bm100-wk10',
-    title: 'Session 4 — Pitching and Influencing Tactics',
+    title: 'Session 4 – Pitching and influencing tactics',
     type: 'video',
   },
-  postPitch: { id: 'bm100-wk11', title: 'Post-Session on Pitch', type: 'form' },
-  politics: { id: 'bm100-wk13', title: 'Session 5 — Mid-Level Politics Management', type: 'video' },
-  strategic: { id: 'bm100-wk16', title: 'Session 6 — Strategic Outlook', type: 'video' },
-  strategyReview: { id: 'bm100-strategy-review', title: 'Strategy Review Session', type: 'video' },
+  postPitch: {
+    id: 'bm100-wk11',
+    title: 'Post-Session on Pitching and influencing tactics',
+    type: 'form',
+  },
+  politics: {
+    id: 'bm100-politics-session',
+    title: 'Session 5 - Less to Medium Level politics management',
+    type: 'video',
+  },
+  strategic: { id: 'bm100-wk13', title: 'Session 6 - Strategic outlook', type: 'video' },
+  strategyReview: { id: 'bm100-strategy-review', title: 'Strategy Review session', type: 'video' },
   mock: { id: 'bm100-wk17', title: 'Mock Interview', type: 'video' },
   linkedinPrep: {
     id: 'bm100-linkedin-prep',
@@ -302,9 +322,9 @@ module.exports = [
       pct: 55,
       done: 15,
       dues: [],
-      ...session('Session 5 — Mid-Level Politics Management', 'Sat 22 Nov, 10:00 AM'),
+      ...session('Session 5 - Less to Medium Level politics management', 'Sat 22 Nov, 10:00 AM'),
     }),
-    expect: { job: 'nudge', taskId: null, mention: [['Politics Management']] },
+    expect: { job: 'nudge', taskId: null, mention: [['politics management']] },
   },
 
   // ── Late joiners ───────────────────────────────────────────────
@@ -474,7 +494,7 @@ module.exports = [
       dues: [],
       performance: perf('on-track', { tasksDone: 14, tasksOpen: 15, batchMedianDone: 14 }),
     }),
-    expect: { job: 'nudge', taskId: T.politics.id, mention: [['Politics Management']] },
+    expect: { job: 'nudge', taskId: T.politics.id, mention: [['politics management']] },
   },
   {
     id: 'bm-tone-star-home',

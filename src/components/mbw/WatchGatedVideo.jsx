@@ -366,7 +366,14 @@ export default function WatchGatedVideo({
               ref={frameRef}
               title={title}
               src={youtubeEmbed(videoUrl, { autoplay: true })}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              /*
+               * Keeps the video inside the LMS. Without `allow-popups` and
+               * `allow-top-navigation`, YouTube's title, logo and "Watch on
+               * YouTube" links cannot open youtube.com or leave this page;
+               * share, copy-link and picture-in-picture are not granted either.
+               */
+              sandbox="allow-scripts allow-same-origin allow-presentation"
+              allow="accelerometer; autoplay; encrypted-media; gyroscope; fullscreen"
               allowFullScreen
               loading="eager"
               referrerPolicy="strict-origin-when-cross-origin"

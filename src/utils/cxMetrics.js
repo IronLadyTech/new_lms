@@ -10,6 +10,7 @@ export const CX_ACTIVE_PHASES = {
   [PROGRAMS.MBW]: ['pre-preparation', 'quarter-1'],
   [PROGRAMS.LEP]: [],
   [PROGRAMS.BM100]: [
+    'preparation',
     'onboarding',
     'phase-1-foundation',
     'phase-2-pitch-strategy',

@@ -22,7 +22,8 @@ const idsIn = (path) => {
 };
 
 const MBW_IDS = idsIn('src/services/mbwService.js');
-const BM100_IDS = idsIn('src/data/bm100ProgramStructure.js');
+// 100BM lessons live in the static task list; the structure file holds only section ids.
+const BM100_IDS = idsIn('src/data/bm100StaticTasks.js');
 const LEP_IDS = new Set();
 
 const KNOWN = {

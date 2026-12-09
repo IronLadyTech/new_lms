@@ -370,7 +370,8 @@ function ilUserToCredentialFields(ilUser) {
     ...(password ? { Password: password, LMS_Password: password } : {}),
     LMS_User_Id: ilUser.LMS_User_Id,
     Phone: ilUser.Phone,
-    id: ilUser.id,
+    /** Never use `id` here — merge would overwrite the Lead id used for CRM Lead PUTs. */
+    ilUserRecordId: ilUser.id != null ? String(ilUser.id) : undefined,
   };
 }
 

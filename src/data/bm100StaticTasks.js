@@ -3,7 +3,8 @@ import { TASK_TYPES } from '../services/mbwService';
 /**
  * Static task list — weekly sessions + submission spec.
  * Spec sheet: https://docs.google.com/spreadsheets/d/1Y5KGc7SUou1C92qON4CCYMt8M-eHFQDUjhmqtu2LR7A/edit?gid=300598059
- * Submission methods documented in bm100SubmissionSpec.js
+ * `type` on each task is the single source for submission UI (checklist, upload, text, video).
+ * Run `npm run sync:tasks` in this repo to publish to Firestore `bm100_tasks`.
  *
  * Session recordings (YouTube) are wired from the sheet.
  * Voice notes / posters / many PPT/DOCX files are filename-only in the sheet —
@@ -11,32 +12,68 @@ import { TASK_TYPES } from '../services/mbwService';
  *
  * `id` is the Firestore submission key (`${userId}_${taskId}`) — it is NOT a display
  * value and must stay stable. Where a task's position moved, the original id was kept
- * rather than renumbered, so `id` and `week` intentionally diverge (e.g. `bm100-wk16`
- * now sits at Wk15). Never recycle an id for a different task: doing so re-attaches
+ * rather than renumbered, so `id` and `week` intentionally diverge (e.g. `bm100-wk12`
+ * now sits at Wk14). Never recycle an id for a different task: doing so re-attaches
  * an existing student submission to the wrong one.
+ *
+ * Retired ids (not in the weekly sheet any more; never reuse them): `bm100-wk14`
+ * (post-session on politics, updated strategy) and `bm100-wk16` (CEO townhall video).
  */
 
 /** @typedef {{ label: string, url: string }} Bm100ResourceLink */
 
 export const BM100_STATIC_TASKS = [
   {
-    id: 'bm100-wk1-4',
+    id: 'bm100-prep-27-principles',
     order: 0,
+    phase: 'preparation',
+    week: 'Prep',
+    title: '27 Principles',
+    /* Not a task: the principles that guide a learner's growth. Watching it is the lesson. */
+    type: TASK_TYPES.WATCH_ONLY,
+    /* The video is served by getLessonAsset (functions/lessonAssets.js), never from here. */
+    requiresWatch: true,
+    videoUrl: '',
+    unlockDate: null,
+    reviewRequired: false,
+    description:
+      'The 27 principles that guide your growth as a leader. Keep coming back to them through the programme.',
+  },
+  {
+    id: 'bm100-prep-5-rituals',
+    order: 1,
+    phase: 'preparation',
+    week: 'Prep',
+    title: '5 Rituals',
+    /* Not a task: the daily rituals behind a learner's growth. Watching it is the lesson. */
+    type: TASK_TYPES.WATCH_ONLY,
+    /* The video is served by getLessonAsset (functions/lessonAssets.js), never from here. */
+    requiresWatch: true,
+    videoUrl: '',
+    unlockDate: null,
+    reviewRequired: false,
+    description:
+      'The five daily rituals that build your growth, one day at a time. Practise them every day.',
+  },
+  {
+    id: 'bm100-wk1-4',
+    order: 2,
     phase: 'onboarding',
     week: 'Prep 1',
-    title: 'Core Story Practice Session',
+    title: 'Core story Practice Session',
     type: TASK_TYPES.EDITABLE_TEMPLATE,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/qtSBQTXtS4A',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Complete both core brand stories below — fill every block before submitting.',
+    description:
+      'Write your three core stories below. For each one: Heading, Timeline, Villain, Entry of Heroine, Methodology / What I brought in, Outcome / Climax and Credibility.',
     templateId: 'core-brand-story',
     uploadSubmitLabel: 'Submit core stories',
   },
   {
     id: 'bm100-wk1-1',
-    order: 1,
+    order: 3,
     phase: 'onboarding',
     week: 'Prep 2',
     title: 'Milestone Table Practice Session',
@@ -52,10 +89,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk1',
-    order: 2,
-    phase: 'phase-1-foundation',
-    week: 'Wk1',
-    title: 'Session 1 — Board Member Image Creation',
+    order: 4,
+    phase: 'onboarding',
+    week: 'Session 1',
+    title: 'Session 1 Board Member Image Creation',
     type: TASK_TYPES.EDITABLE_TEMPLATE,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/n1WDegTVJpw',
@@ -68,7 +105,7 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk2',
-    order: 3,
+    order: 5,
     phase: 'phase-1-foundation',
     week: 'Wk2',
     title: 'Imperfect Brand Video Session',
@@ -82,7 +119,7 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk3',
-    order: 4,
+    order: 6,
     phase: 'phase-1-foundation',
     week: 'Wk3',
     title: 'Resume and Differentiated Brand',
@@ -98,10 +135,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk4',
-    order: 5,
+    order: 7,
     phase: 'phase-1-foundation',
     week: 'Wk4',
-    title: 'Session 2 — Mid Level Performance Excellence',
+    title: 'Session 2 – Mid Level Performance excellence',
     type: TASK_TYPES.EDITABLE_TEMPLATE,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/wDzQ6kNYxyU',
@@ -112,7 +149,7 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk5',
-    order: 6,
+    order: 8,
     phase: 'phase-1-foundation',
     week: 'Wk5',
     title: 'Theme Management',
@@ -127,10 +164,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk6',
-    order: 7,
+    order: 9,
     phase: 'phase-1-foundation',
     week: 'Wk6',
-    title: 'Pre Session on Capability Matrix',
+    title: 'Pre session - Leadership Super Power - Capability matrix',
     type: TASK_TYPES.TEXT,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/dzXZr1-GEG4',
@@ -142,10 +179,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk7',
-    order: 8,
+    order: 10,
     phase: 'phase-1-foundation',
     week: 'Wk7',
-    title: 'Session 3 — Leadership Super Power & Capability Matrix',
+    title: 'Session 3 - Leadership Super Power - Capability matrix',
     type: TASK_TYPES.VIDEO_RECORD,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/B9KlncBNxy8',
@@ -157,10 +194,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk8',
-    order: 9,
+    order: 11,
     phase: 'phase-1-foundation',
     week: 'Wk8',
-    title: 'Post Session on Capability Matrix',
+    title: 'Post session - Leadership Super Power - Capability matrix',
     type: TASK_TYPES.VIDEO_RECORD,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/zziuOCDP9_g',
@@ -173,10 +210,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk9',
-    order: 10,
+    order: 12,
     phase: 'phase-2-pitch-strategy',
     week: 'Wk9',
-    title: 'Pre-Session on Pitch',
+    title: 'Pre-Session on Pitching and influencing tactics',
     type: TASK_TYPES.EDITABLE_TEMPLATE,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/YTg3MNJwWuE',
@@ -190,10 +227,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk10',
-    order: 11,
+    order: 13,
     phase: 'phase-2-pitch-strategy',
     week: 'Wk10',
-    title: 'Session 4 — Pitching and Influencing Tactics',
+    title: 'Session 4 – Pitching and influencing tactics',
     type: TASK_TYPES.VIDEO_RECORD,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/g_QP7lHv7Eo',
@@ -204,10 +241,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk11',
-    order: 12,
+    order: 14,
     phase: 'phase-2-pitch-strategy',
     week: 'Wk11',
-    title: 'Post-Session on Pitch',
+    title: 'Post-Session on Pitching and influencing tactics',
     type: TASK_TYPES.VIDEO_RECORD,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/PqF1FyR0dyU',
@@ -218,11 +255,39 @@ export const BM100_STATIC_TASKS = [
     uploadKind: 'video',
   },
   {
-    id: 'bm100-wk12',
-    order: 13,
+    id: 'bm100-politics-pre',
+    order: 15,
     phase: 'phase-2-pitch-strategy',
     week: 'Wk12',
-    title: 'Pre-Session on Mid Level Politics',
+    title: 'Pre-Session on Less to Medium Level politics management',
+    type: TASK_TYPES.TEXT,
+    requiresWatch: false,
+    videoUrl: '',
+    unlockDate: null,
+    reviewRequired: false,
+    description: 'Before the session, list the top 3 workplace-politics challenges you face.',
+    placeholder: 'My top 3 challenges…',
+  },
+  {
+    id: 'bm100-politics-session',
+    order: 16,
+    phase: 'phase-2-pitch-strategy',
+    week: 'Wk13',
+    title: 'Session 5 - Less to Medium Level politics management',
+    type: TASK_TYPES.TEXT,
+    requiresWatch: false,
+    videoUrl: '',
+    unlockDate: null,
+    reviewRequired: false,
+    description: 'Practise the 5 steps from the session and write how you applied them.',
+    placeholder: 'How I practised the 5 steps…',
+  },
+  {
+    id: 'bm100-wk12',
+    order: 17,
+    phase: 'phase-2-pitch-strategy',
+    week: 'Wk14',
+    title: 'Pre-session on Strategic Outlook',
     type: TASK_TYPES.EDITABLE_TEMPLATE,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/hOYKAg9MRp0',
@@ -236,10 +301,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk13',
-    order: 14,
-    phase: 'phase-2-pitch-strategy',
-    week: 'Wk13',
-    title: 'Session 5 — Mid-Level Politics Management',
+    order: 18,
+    phase: 'phase-3-board-ready',
+    week: 'Wk15',
+    title: 'Session 6 - Strategic outlook',
     type: TASK_TYPES.EDITABLE_TEMPLATE,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/4BHf8iKyxr4',
@@ -251,41 +316,11 @@ export const BM100_STATIC_TASKS = [
     uploadSubmitLabel: 'Submit strategy document',
   },
   {
-    id: 'bm100-wk14',
-    order: 15,
-    phase: 'phase-2-pitch-strategy',
-    week: 'Wk14',
-    title: 'Post-Session on Politics Management',
-    type: TASK_TYPES.EDITABLE_TEMPLATE,
-    requiresWatch: false,
-    videoUrl: '',
-    unlockDate: null,
-    reviewRequired: false,
-    description:
-      'Update your strategy document below after feedback — fill every required block before submitting.',
-    templateId: 'strategy',
-    uploadSubmitLabel: 'Submit updated strategy',
-  },
-  {
-    id: 'bm100-wk16',
-    order: 16,
-    phase: 'phase-3-board-ready',
-    week: 'Wk15',
-    title: 'Session 6 — Strategic Outlook',
-    type: TASK_TYPES.VIDEO_RECORD,
-    requiresWatch: false,
-    videoUrl: 'https://youtu.be/nDyzlH5kg48',
-    unlockDate: null,
-    reviewRequired: false,
-    description: 'Submit a video of you speaking as a CEO in a townhall.',
-    uploadKind: 'video',
-  },
-  {
     id: 'bm100-strategy-review',
-    order: 17,
+    order: 19,
     phase: 'phase-3-board-ready',
     week: 'Wk16',
-    title: 'Strategy Review Session',
+    title: 'Strategy Review session',
     type: TASK_TYPES.EDITABLE_TEMPLATE,
     requiresWatch: false,
     videoUrl: '',
@@ -298,7 +333,7 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk17',
-    order: 18,
+    order: 20,
     phase: 'phase-3-board-ready',
     week: 'Wk17',
     title: 'Mock Interview',
@@ -312,10 +347,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk24',
-    order: 19,
+    order: 21,
     phase: 'phase-4-challenges',
     week: 'Wk18',
-    title: 'Pitch Video Challenge — WTB Preparation',
+    title: 'Pitch Video Challenge - WTB Preparation',
     type: TASK_TYPES.VIDEO_RECORD,
     requiresWatch: false,
     videoUrl: '',
@@ -326,10 +361,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-walk-to-board',
-    order: 20,
+    order: 22,
     phase: 'phase-4-challenges',
     week: 'Wk19',
-    title: 'Walk to Board — Present to External Leader',
+    title: 'Walk to Board- Present to external leader',
     type: TASK_TYPES.CHECKLIST,
     requiresWatch: false,
     videoUrl: '',
@@ -340,7 +375,7 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-linkedin-prep',
-    order: 21,
+    order: 23,
     phase: 'phase-4-challenges',
     week: 'Wk20',
     title: 'Prep of LinkedIn Brand Video Challenge',
@@ -354,10 +389,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk18',
-    order: 22,
+    order: 24,
     phase: 'phase-4-challenges',
     week: 'Wk21',
-    title: 'Showcasing — LinkedIn Brand Video',
+    title: 'Showcasing : Linkedin Brand Video',
     type: TASK_TYPES.LINK,
     requiresWatch: false,
     videoUrl: '',
@@ -368,10 +403,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk19',
-    order: 23,
+    order: 25,
     phase: 'phase-4-challenges',
     week: 'Wk22',
-    title: 'Prep of Super Power Challenge Video',
+    title: 'Prep of Super Power and Capability Challenge Video',
     type: TASK_TYPES.EDITABLE_TEMPLATE,
     requiresWatch: false,
     videoUrl: 'https://youtu.be/56seutToo78',
@@ -383,10 +418,10 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk23',
-    order: 24,
+    order: 26,
     phase: 'phase-4-challenges',
     week: 'Wk23',
-    title: 'Showcasing — Speak Like a CEO Challenge',
+    title: 'Showcasing : Speak like CEO challenge',
     type: TASK_TYPES.TEXT,
     requiresWatch: false,
     videoUrl: '',
@@ -397,7 +432,7 @@ export const BM100_STATIC_TASKS = [
   },
   {
     id: 'bm100-wk26',
-    order: 25,
+    order: 27,
     phase: 'graduation',
     week: 'Wk24',
     title: 'Graduation Ceremony',
