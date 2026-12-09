@@ -1709,3 +1709,11 @@ exports.keepLoginWarm = onSchedule(
     await require('./keepLoginWarm').runKeepLoginWarm();
   }
 );
+
+/** CX: every file uploaded for one task (e.g. LEP photos before Day 1) for a batch, as one zip. */
+exports.exportTaskFiles = onCall({ region: 'us-central1', memory: '1GiB', timeoutSeconds: 300 }, async (request) => {
+  if (!request.auth?.uid) throw new HttpsError('unauthenticated', 'Sign in required');
+  await zoho.assertStaff(db, request.auth.uid);
+  const { runExportTaskFiles } = require('./exportTaskFiles');
+  return runExportTaskFiles(db, admin.storage().bucket(), request.data || {});
+});
