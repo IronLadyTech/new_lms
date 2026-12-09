@@ -71,6 +71,18 @@ function programTitle(programId) {
   return map[programId] || programId;
 }
 
+const BM100_BALANCE = { freshLep: 44500, direct: 57500 };
+
+/** Rupees, or null when the standard 100BM balance does not apply (other programme, not registered). */
+function bm100StandardBalance(profile, programId) {
+  if (programId !== '100bm') return null;
+  const access = profile?.programAccess?.['100bm'] || {};
+  if (normalizePaymentStatus(access.paymentStatus) !== PAYMENT_STATUS.REGISTER) return null;
+  const lepPaid =
+    normalizePaymentStatus(profile?.programAccess?.lep?.paymentStatus) === PAYMENT_STATUS.PAID;
+  return lepPaid ? BM100_BALANCE.freshLep : BM100_BALANCE.direct;
+}
+
 function resolveBalancePaise(profile, programId, { testAccount = false } = {}) {
   const access = profile?.programAccess?.[programId] || {};
   const balance =
@@ -83,6 +95,11 @@ function resolveBalancePaise(profile, programId, { testAccount = false } = {}) {
   if (balance != null && Number(balance) > 0) {
     return Math.round(Number(balance) * 100);
   }
+
+  // 100 Board Members has a standard balance, once the ₹10,000 registration is paid:
+  // ₹44,500 for a learner fresh from LEP (LEP fully paid), ₹57,500 direct. Same as the app shows.
+  const standard = bm100StandardBalance(profile, programId);
+  if (standard != null) return standard * 100;
 
   // Fallback amount for TEST accounts only (RAZORPAY_TEST_USERS, paid in Razorpay test mode).
   // A real learner with no balance on record is never charged a stand-in amount: it charged
