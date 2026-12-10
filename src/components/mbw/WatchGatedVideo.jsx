@@ -291,6 +291,7 @@ export default function WatchGatedVideo({
   captionsUrl = '',
   captionsLabel = 'English',
   minWatchSeconds = 0,
+  complete = false,
 }) {
   if (minWatchSeconds > 0 && videoUrl) {
     return (
@@ -302,6 +303,7 @@ export default function WatchGatedVideo({
         onProgress={onProgress}
         onComplete={onComplete}
         minWatchSeconds={minWatchSeconds}
+        complete={complete}
         captionsUrl={captionsUrl}
         captionsLabel={captionsLabel}
       />
@@ -336,6 +338,7 @@ function MinWatchVideo({
   onProgress,
   onComplete,
   minWatchSeconds,
+  complete,
   captionsUrl,
   captionsLabel,
 }) {
@@ -344,19 +347,20 @@ function MinWatchVideo({
   const counterRef = useRef(null);
   if (!counterRef.current) counterRef.current = createWatchCounter(0);
   const lastEmit = useRef(0);
-  const completedRef = useRef(watchPercent >= 1);
+  const completedRef = useRef(complete || watchPercent >= 1);
   const [durationSec, setDurationSec] = useState(0);
   const [watchedSec, setWatchedSec] = useState(0);
   const [started, setStarted] = useState(false);
   const [tracking, setTracking] = useState(true);
 
   const required = requiredWatchSeconds(minWatchSeconds, durationSec);
-  const done = watchPercent >= 1 || watchedSec >= required;
+  // Already done (watched before, or ticked under the old checklist) reads as watched.
+  const done = complete || watchPercent >= 1 || watchedSec >= required;
 
   // A different lesson in the same player starts from nothing (then restores below).
   useEffect(() => {
     counterRef.current = createWatchCounter(0);
-    completedRef.current = watchPercent >= 1;
+    completedRef.current = complete || watchPercent >= 1;
     setStarted(false);
     setDurationSec(0);
     setWatchedSec(0);
@@ -505,7 +509,7 @@ function MinWatchVideo({
       {started ? youtube ? <YouTubeExtras frameRef={frameRef} /> : <VideoExtras videoRef={videoRef} /> : null}
       <p className="muted mbw-video__hint">
         {done
-          ? 'You have watched enough of this video. The next lesson is open.'
+          ? 'Done. The next lesson is open; watch again any time.'
           : `Watch at least ${requiredMin} minute${requiredMin === 1 ? '' : 's'} to open the next lesson. Skipping ahead does not count; your time is saved as you watch.`}
       </p>
       {!tracking && !done ? (
@@ -515,7 +519,9 @@ function MinWatchVideo({
         </p>
       ) : null}
       <div className="mbw-video__progress">
-        <div className="mbw-video__bar" style={{ width: `${done ? 100 : share * 100}%` }} />
+        <div className="mbw-video__track">
+          <div className="mbw-video__bar" style={{ width: `${done ? 100 : share * 100}%` }} />
+        </div>
         <span className="muted">{status}</span>
       </div>
     </div>
@@ -699,10 +705,12 @@ function PercentGatedVideo({
           : ' Captions are not available for this video yet.'}
       </p>
       <div className="mbw-video__progress">
-        <div
-          className="mbw-video__bar"
-          style={{ width: `${Math.min(100, watchPercent * 100)}%` }}
-        />
+        <div className="mbw-video__track">
+          <div
+            className="mbw-video__bar"
+            style={{ width: `${Math.min(100, watchPercent * 100)}%` }}
+          />
+        </div>
         <span className="muted">{Math.round(watchPercent * 100)}% watched</span>
       </div>
     </div>

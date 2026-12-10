@@ -7102,6 +7102,28 @@ button.streak-heatmap__cell:focus-visible {
   border-radius: 2px;
 }
 
+/* The bar fills a track; on its own (flex: 1) it always looked full. */
+.mbw-video__track {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+.mbw-video__track .mbw-video__bar {
+  flex: none;
+  height: 100%;
+  border-radius: 0;
+  transition: width 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mbw-video__track .mbw-video__bar {
+    transition: none;
+  }
+}
+
 .mbw-task__header h1 {
   font-size: var(--text-xl);
   margin: 0 0 var(--space-sm);
