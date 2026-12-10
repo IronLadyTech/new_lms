@@ -920,9 +920,10 @@
   top: 16px;
   display: flex;
   flex-direction: column;
-  /* Once stuck it fills the area under the top bar (~70px) with 16px above
-     and below; any taller and the page pushes it up under the top bar. */
-  max-height: calc(100vh - 104px);
+  /* Short windows (under 560px, e.g. a zoomed browser): the whole page
+     scrolls and the top bar scrolls away, so the column may use the full
+     window, less 16px above and below. */
+  max-height: calc(100vh - 32px);
   overflow: hidden;
   padding: 16px 0 0;
   background: var(--sh-surface);
@@ -1646,4 +1647,13 @@
 .stitch-home .lep-next .feedback-form__frame {
   border-color: var(--ln-line);
   border-radius: 16px;
+}
+
+/* Taller windows: the shell scrolls inside its frame under a fixed top bar
+   (~70px), so the column stops short of it; any taller and the page pushes
+   it up under the bar. */
+@media (min-width: 768px) and (min-height: 560px) {
+  .stitch-home .lep-next .ln-rail:not(.is-drawer) {
+    max-height: calc(100vh - 104px);
+  }
 }
