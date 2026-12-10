@@ -28,10 +28,31 @@ function extractPathFromFirebaseUrl(url) {
   return null;
 }
 
+/** Learner upload folders and the submissions that point into them (source id, collection, label). */
+const SUBMISSION_SOURCES = [
+  { source: 'lep', collection: 'lep_submissions', label: 'LEP' },
+  { source: 'bm100', collection: 'bm100_submissions', label: '100BM' },
+  { source: 'mbw', collection: 'mbw_submissions', label: 'MBW' },
+];
+const LEARNER_FOLDERS = ['lep', 'bm100', 'mbw'];
+
 function extractUserIdFromPath(path) {
-  if (!path || !path.startsWith('mbw/')) return null;
+  if (!path || !LEARNER_FOLDERS.includes(topFolder(path))) return null;
   const parts = path.split('/');
   return parts.length >= 2 ? parts[1] : null;
+}
+
+/** Every Storage URL anywhere in a submission (files[], fileUrl, videoUrl, form signature…). */
+function collectStorageUrls(value, out = [], depth = 0) {
+  if (depth > 6 || value == null) return out;
+  if (typeof value === 'string') {
+    if (/firebasestorage\.googleapis\.com|storage\.googleapis\.com/.test(value)) out.push(value);
+  } else if (Array.isArray(value)) {
+    value.forEach((v) => collectStorageUrls(v, out, depth + 1));
+  } else if (typeof value === 'object' && typeof value.toDate !== 'function') {
+    Object.values(value).forEach((v) => collectStorageUrls(v, out, depth + 1));
+  }
+  return out;
 }
 
 function formatBytes(bytes) {
@@ -70,11 +91,11 @@ async function buildReferenceMap(db) {
     if (url) byUrl.set(url, meta);
   }
 
-  const [courses, resources, events, submissions] = await Promise.all([
+  const [courses, resources, events, ...submissionSnaps] = await Promise.all([
     db.collection('courses').get(),
     db.collection('resources').get(),
     db.collection('events').get(),
-    db.collection('mbw_submissions').get(),
+    ...SUBMISSION_SOURCES.map((s) => db.collection(s.collection).get()),
   ]);
 
   for (const doc of courses.docs) {
@@ -113,24 +134,22 @@ async function buildReferenceMap(db) {
     });
   }
 
-  for (const doc of submissions.docs) {
-    const d = doc.data();
-    const base = {
-      source: 'mbw',
-      sourceId: doc.id,
-      sourceLabel: `MBW submission ${doc.id}`,
-      uploadedBy: d.userId || null,
-    };
-    if (d.filePath) add(d.filePath, d.fileUrl, base);
-    else if (d.fileUrl) {
-      const path = extractPathFromFirebaseUrl(d.fileUrl);
-      add(path, d.fileUrl, base);
+  // Learner submissions in every program (LEP and 100BM files were missing here, so the
+  // orphan clean-up deleted learners' uploads while their submissions still linked them).
+  SUBMISSION_SOURCES.forEach((src, i) => {
+    for (const doc of submissionSnaps[i].docs) {
+      const d = doc.data();
+      const base = {
+        source: src.source,
+        sourceId: doc.id,
+        sourceLabel: `${src.label} submission ${doc.id}`,
+        uploadedBy: d.userId || null,
+      };
+      if (d.filePath) add(d.filePath, d.fileUrl, base);
+      if (d.videoPath) add(d.videoPath, d.videoUrl, base);
+      for (const url of collectStorageUrls(d)) add(extractPathFromFirebaseUrl(url), url, base);
     }
-    if (d.videoUrl) {
-      const path = extractPathFromFirebaseUrl(d.videoUrl);
-      add(path, d.videoUrl, { ...base, sourceLabel: `MBW video ${doc.id}` });
-    }
-  }
+  });
 
   return { byPath, byUrl };
 }
@@ -147,8 +166,31 @@ function resolveLink(path, url, refMap) {
   };
 }
 
-async function unlinkFromSource(db, link) {
+/** Take one deleted file off a learner submission (only that file, not her other uploads). */
+async function unlinkSubmissionFile(db, collection, docId, path) {
+  const ref = db.collection(collection).doc(docId);
+  const snap = await ref.get();
+  if (!snap.exists) return;
+  const d = snap.data();
+  const del = admin.firestore.FieldValue.delete();
+  const same = (url, p) => p === path || extractPathFromFirebaseUrl(url) === path;
+  const update = { updatedAt: admin.firestore.FieldValue.serverTimestamp() };
+  if (Array.isArray(d.files)) {
+    const kept = d.files.filter((f) => !same(f?.url || f?.fileUrl || f?.videoUrl, f?.path));
+    if (kept.length !== d.files.length) update.files = kept;
+  }
+  if (same(d.fileUrl, d.filePath)) Object.assign(update, { fileUrl: del, fileName: del, filePath: del });
+  if (same(d.videoUrl, d.videoPath)) Object.assign(update, { videoUrl: del, videoPath: del });
+  await ref.update(update);
+}
+
+async function unlinkFromSource(db, link, path) {
   if (!link?.linked || !link.sourceId) return;
+  const submissionSource = SUBMISSION_SOURCES.find((s) => s.source === link.source);
+  if (submissionSource) {
+    await unlinkSubmissionFile(db, submissionSource.collection, link.sourceId, path);
+    return;
+  }
 
   const { source, sourceId } = link;
 
@@ -167,14 +209,6 @@ async function unlinkFromSource(db, link) {
       .collection('events')
       .doc(sourceId)
       .update({ imageUrl: '', updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-  } else if (source === 'mbw') {
-    await db.collection('mbw_submissions').doc(sourceId).update({
-      fileUrl: admin.firestore.FieldValue.delete(),
-      fileName: admin.firestore.FieldValue.delete(),
-      filePath: admin.firestore.FieldValue.delete(),
-      videoUrl: admin.firestore.FieldValue.delete(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
   }
 }
 
@@ -210,7 +244,7 @@ async function deleteStoragePath(db, path, refMap, { unlink = true } = {}) {
     .catch(() => {});
 
   if (unlink && link.linked) {
-    await unlinkFromSource(db, link);
+    await unlinkFromSource(db, link, path);
   }
 
   return { path, deleted: true, unlinked: unlink && link.linked };
