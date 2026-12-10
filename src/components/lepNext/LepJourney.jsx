@@ -11,6 +11,7 @@ import {
   getTaskTypeIcon,
 } from '../../utils/lepProgramUtils';
 import { LEP_PROGRAM_SECTIONS, LEP_SECTION_STATUS } from '../../data/lepProgramStructure';
+import { SUBMISSION_STATUS } from '../../services/lepService';
 
 /*
  * The LEP schedule: every section in course order, each opening onto its
@@ -25,6 +26,13 @@ function rowChip(ts, rowState, nextTaskId) {
   const primary = getPrimaryStatus(ts.status, ts.isComplete);
   /* "In progress" on every untouched lesson says nothing; leave it blank. */
   if (primary.tone === 'open' && !ts.submission) return null;
+  /*
+   * Handed in and waiting for the coach is not the same as finished, though
+   * both read as done to the engine. Different chips, so the list says which.
+   */
+  if (ts.status === SUBMISSION_STATUS.SUBMITTED || ts.status === SUBMISSION_STATUS.UNDER_REVIEW) {
+    return { label: 'Submitted', tone: 'review' };
+  }
   return primary;
 }
 

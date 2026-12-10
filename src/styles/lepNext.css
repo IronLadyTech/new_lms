@@ -1,10 +1,13 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
 /*
  * LEP in the Home (next) design — /app/lep-next.
  *
  * Two parts:
  *  1. The schedule, the lesson frame and the course-contents column (ln-*),
- *     drawn here in the Stitch vocabulary: cream ground, white floating cards,
- *     Inter, the raised red for the one primary action, LEP gold for progress.
+ *     drawn in the learner app's own brand (constants/guestTheme.js in the
+ *     mobile app): deep teal for ink and progress, red only for the one action
+ *     to take, pink for accents, Playfair Display headings over Manrope.
  *  2. The lesson itself is the shared BM100LessonView / BM100TaskContent and the
  *     submission components. Rather than fork them, `.lep-next` re-points the
  *     global theme tokens they read at the Stitch ones, then corrects the few
@@ -13,9 +16,19 @@
  */
 
 .stitch-home .lep-next {
-  --ln-gold: #f5b301;
-  --ln-gold-ink: #7c5200;
-  --ln-gold-soft: color-mix(in srgb, #f5b301 16%, var(--sh-surface));
+  /* The app's palette (G in constants/guestTheme.js). */
+  --sh-ink: #113744;
+  --sh-muted: #5a574f;
+  --sh-bg: #f5f2e8;
+  --sh-beige: #f2efe2;
+  --sh-brand: #ed1d24;
+  --sh-brand-light: #f8d6d4;
+  --sh-font: 'Manrope', system-ui, sans-serif;
+  --ln-display: 'Playfair Display', Georgia, serif;
+  --ln-accent: #113744;
+  --ln-accent-ink: #1a5c66;
+  --ln-accent-soft: color-mix(in srgb, #3d8f9a 16%, var(--sh-surface));
+  --ln-pink: #f8d6d4;
   --ln-line: color-mix(in srgb, var(--sh-ink) 10%, transparent);
   --ln-line-strong: color-mix(in srgb, var(--sh-ink) 18%, transparent);
 
@@ -42,6 +55,17 @@
   min-width: 0;
   font-family: var(--sh-font);
   color: var(--sh-ink);
+}
+
+:root[data-theme='dark'] .stitch-home .lep-next {
+  --sh-ink: #f2efe6;
+  --sh-muted: #a9a29c;
+  --sh-bg: #131215;
+  --sh-beige: #201f24;
+  --sh-brand-light: #3a2326;
+  --ln-accent: #3d8f9a;
+  --ln-accent-ink: #9fd3da;
+  --ln-accent-soft: color-mix(in srgb, #3d8f9a 22%, var(--sh-surface));
 }
 
 .stitch-home .lep-next .ln-top {
@@ -162,8 +186,8 @@
 }
 
 .stitch-home .lep-next .ln-notice--warn {
-  background: var(--ln-gold-soft);
-  border: 1px solid color-mix(in srgb, var(--ln-gold) 45%, transparent);
+  background: var(--ln-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--ln-accent) 45%, transparent);
   color: var(--sh-ink);
 }
 
@@ -195,24 +219,28 @@
   overflow: hidden;
 }
 
-/* The LEP gold, as a band down the card's edge — the programme's colour. */
+/* A pink band down the card's edge, as the app marks its hero cards. */
 .stitch-home .lep-next .ln-next::before {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
   width: 6px;
-  background: var(--ln-gold);
+  background: var(--ln-pink);
+}
+
+.stitch-home .lep-next .ln-next {
+  background: #113744;
 }
 
 :root[data-theme='dark'] .stitch-home .lep-next .ln-next {
-  background: #2a2730;
+  background: #0c2a33;
 }
 
 .stitch-home .lep-next .ln-next__label {
   margin: 0;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--ln-gold);
+  color: var(--ln-pink);
 }
 
 .stitch-home .lep-next .ln-next__title {
@@ -277,7 +305,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--ln-gold);
+  background: var(--ln-accent);
   transition: width 0.4s ease;
 }
 
@@ -418,7 +446,7 @@
 }
 
 .stitch-home .lep-next .ln-sec.is-current {
-  border-color: color-mix(in srgb, var(--ln-gold) 60%, transparent);
+  border-color: color-mix(in srgb, var(--ln-accent) 60%, transparent);
 }
 
 .stitch-home .lep-next .ln-sec__head {
@@ -453,8 +481,8 @@
 }
 
 .stitch-home .lep-next .ln-sec__mark.is-done {
-  background: var(--ln-gold);
-  color: var(--sh-ink);
+  background: var(--ln-accent);
+  color: #fff;
 }
 
 .stitch-home .lep-next .ln-sec__mark.is-locked {
@@ -464,7 +492,7 @@
 
 /* Open section: a gold ring filled to the share of lessons done. */
 .stitch-home .lep-next .ln-sec__mark.is-open {
-  background: conic-gradient(var(--ln-gold) var(--pct), var(--sh-beige) 0);
+  background: conic-gradient(var(--ln-accent) var(--pct), var(--sh-beige) 0);
   color: var(--sh-ink);
 }
 
@@ -487,11 +515,11 @@
 .stitch-home .lep-next .ln-sec__eyebrow {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--ln-gold-ink);
+  color: var(--ln-accent-ink);
 }
 
 :root[data-theme='dark'] .stitch-home .lep-next .ln-sec__eyebrow {
-  color: var(--ln-gold);
+  color: var(--ln-accent);
 }
 
 .stitch-home .lep-next .ln-sec__name {
@@ -625,12 +653,12 @@
 }
 
 .stitch-home .lep-next .ln-row__icon--done {
-  background: var(--ln-gold-soft);
-  color: var(--ln-gold-ink);
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent-ink);
 }
 
 :root[data-theme='dark'] .stitch-home .lep-next .ln-row__icon--done {
-  color: var(--ln-gold);
+  color: var(--ln-accent);
 }
 
 .stitch-home .lep-next .ln-row__icon--current {
@@ -695,12 +723,12 @@
 }
 
 .stitch-home .lep-next .ln-chip--done {
-  background: var(--ln-gold-soft);
-  color: var(--ln-gold-ink);
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent-ink);
 }
 
 :root[data-theme='dark'] .stitch-home .lep-next .ln-chip--done {
-  color: var(--ln-gold);
+  color: var(--ln-accent);
 }
 
 .stitch-home .lep-next :is(.ln-chip--improvement, .ln-chip--rejected) {
@@ -912,12 +940,12 @@
 }
 
 .stitch-home .lep-next .lesson-crumb__here {
-  color: var(--ln-gold-ink);
+  color: var(--ln-accent-ink);
   font-weight: 600;
 }
 
 :root[data-theme='dark'] .stitch-home .lep-next .lesson-crumb__here {
-  color: var(--ln-gold);
+  color: var(--ln-accent);
 }
 
 .stitch-home .lep-next .mbw-task__header--lesson {
@@ -964,8 +992,8 @@
 }
 
 .stitch-home .lep-next .mbw-status-pill--done {
-  background: var(--ln-gold-soft);
-  color: var(--ln-gold-ink);
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent-ink);
   border-color: transparent;
 }
 
@@ -1120,13 +1148,13 @@
 
 .stitch-home .lep-next .mbw-lesson-complete {
   border-radius: var(--sh-radius-sm);
-  background: var(--ln-gold-soft);
-  border: 1px solid color-mix(in srgb, var(--ln-gold) 40%, transparent);
+  background: var(--ln-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--ln-accent) 40%, transparent);
   color: var(--sh-ink);
 }
 
 .stitch-home .lep-next .mbw-lesson-complete__icon {
-  color: var(--ln-gold-ink);
+  color: var(--ln-accent-ink);
 }
 
 .stitch-home .lep-next .mbw-lesson-nav__locked {
@@ -1187,4 +1215,56 @@
   .stitch-home .lep-next .ln-progress {
     padding: 20px;
   }
+}
+
+
+/* ---------- App typography: Playfair for headings ---------- */
+
+.stitch-home .lep-next :is(.ln-next__title, .ln-card__title, .ln-rail__title, .ln-progress__value),
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__header--lesson h1,
+.stitch-home .lep-next .mbw-task.mbw-task--lep .lesson-work__head .mbw-task__panel-title {
+  font-family: var(--ln-display);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+/* ---------- One colour per status ---------- */
+
+/* Completed: solid teal. */
+.stitch-home .lep-next .ln-chip--done {
+  background: var(--ln-accent);
+  color: #fff;
+}
+
+/* Handed in, waiting for the coach: outlined teal. */
+.stitch-home .lep-next .ln-chip--review {
+  background: transparent;
+  border: 1px solid var(--ln-accent-ink);
+  color: var(--ln-accent-ink);
+}
+
+/* Needs changes: the app's pink with red text. */
+.stitch-home .lep-next :is(.ln-chip--improvement, .ln-chip--rejected) {
+  background: var(--ln-pink);
+  color: #b3141a;
+}
+
+:root[data-theme='dark'] .stitch-home .lep-next :is(.ln-chip--improvement, .ln-chip--rejected) {
+  background: #3a2326;
+  color: #ff8a8a;
+}
+
+.stitch-home .lep-next .ln-row__icon--done {
+  background: var(--ln-accent-soft);
+  color: var(--ln-accent-ink);
+}
+
+.stitch-home .lep-next .ln-sec.is-current {
+  border-color: color-mix(in srgb, var(--ln-accent) 45%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ln-accent) 8%, transparent);
+}
+
+.stitch-home .lep-next .ln-sec__eyebrow,
+.stitch-home .lep-next .lesson-crumb__here {
+  color: var(--ln-accent-ink);
 }
