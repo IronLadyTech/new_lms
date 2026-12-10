@@ -53,6 +53,32 @@ LESSON_ASSETS['lep-day3-5-rituals'] = {
 };
 
 /*
+ * LEP, Week 2 — the other session recordings that are the whole lesson (watch
+ * at least 10 minutes, or most of a shorter film, to open the next one). Same
+ * links the mobile app plays. Week 2 is paid, as above.
+ */
+LESSON_ASSETS['lep-day3-brand-roadmap'] = {
+  program: 'lep',
+  requiresPaid: true,
+  url: 'https://iron-lady.s3.ap-south-1.amazonaws.com/videos/Building+and+using+the+Differentiated+Brand+_+0.5%25+League+Roadmap.mp4',
+};
+LESSON_ASSETS['lep-day3-max-value'] = {
+  program: 'lep',
+  requiresPaid: true,
+  url: 'https://www.youtube.com/watch?v=t_9Ni7M_VaM',
+};
+LESSON_ASSETS['lep-resume-template-study'] = {
+  program: 'lep',
+  requiresPaid: true,
+  url: 'https://www.youtube.com/watch?v=IHn-U2oatcE',
+};
+LESSON_ASSETS['lep-resume-bootcamp'] = {
+  program: 'lep',
+  requiresPaid: true,
+  url: 'https://www.youtube.com/watch?v=RAfeXhk31l0',
+};
+
+/*
  * 100BM, Preparation — the same 27 Principles and 5 Rituals recordings, by
  * reference. Preparation is open to every 100BM learner (the section has no
  * payment gate), so these are free lessons here.

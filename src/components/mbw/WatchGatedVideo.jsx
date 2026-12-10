@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Maximize, Play, Video } from 'lucide-react';
+import { createWatchCounter, formatWatchMinutes, requiredWatchSeconds } from '../../utils/watchTime';
+
+const YT_ORIGIN = 'https://www.youtube-nocookie.com';
 
 function isYouTube(url) {
   return /youtube\.com|youtu\.be/i.test(url || '');
@@ -278,6 +281,248 @@ function HlsVideoPlayer({ videoUrl, videoRef, onTimeUpdate, onEnded, captionsUrl
 }
 
 export default function WatchGatedVideo({
+  taskId,
+  videoUrl,
+  title,
+  watchPercent = 0,
+  onProgress,
+  onComplete,
+  threshold = 0.9,
+  captionsUrl = '',
+  captionsLabel = 'English',
+  minWatchSeconds = 0,
+}) {
+  if (minWatchSeconds > 0 && videoUrl) {
+    return (
+      <MinWatchVideo
+        taskId={taskId}
+        videoUrl={videoUrl}
+        title={title}
+        watchPercent={watchPercent}
+        onProgress={onProgress}
+        onComplete={onComplete}
+        minWatchSeconds={minWatchSeconds}
+        captionsUrl={captionsUrl}
+        captionsLabel={captionsLabel}
+      />
+    );
+  }
+  return (
+    <PercentGatedVideo
+      taskId={taskId}
+      videoUrl={videoUrl}
+      title={title}
+      watchPercent={watchPercent}
+      onProgress={onProgress}
+      onComplete={onComplete}
+      threshold={threshold}
+      captionsUrl={captionsUrl}
+      captionsLabel={captionsLabel}
+    />
+  );
+}
+
+/*
+ * "Watch at least N minutes" (LEP watch lessons). Counts only real playing
+ * time (utils/watchTime): skipping ahead or 2x playback does not get her there
+ * sooner. Progress is reported as a share of the required time, so the task
+ * engine saves it and a return visit carries on where she stopped.
+ */
+function MinWatchVideo({
+  taskId,
+  videoUrl,
+  title,
+  watchPercent,
+  onProgress,
+  onComplete,
+  minWatchSeconds,
+  captionsUrl,
+  captionsLabel,
+}) {
+  const videoRef = useRef(null);
+  const frameRef = useRef(null);
+  const counterRef = useRef(null);
+  if (!counterRef.current) counterRef.current = createWatchCounter(0);
+  const lastEmit = useRef(0);
+  const completedRef = useRef(watchPercent >= 1);
+  const [durationSec, setDurationSec] = useState(0);
+  const [watchedSec, setWatchedSec] = useState(0);
+  const [started, setStarted] = useState(false);
+  const [tracking, setTracking] = useState(true);
+
+  const required = requiredWatchSeconds(minWatchSeconds, durationSec);
+  const done = watchPercent >= 1 || watchedSec >= required;
+
+  // A different lesson in the same player starts from nothing (then restores below).
+  useEffect(() => {
+    counterRef.current = createWatchCounter(0);
+    completedRef.current = watchPercent >= 1;
+    setStarted(false);
+    setDurationSec(0);
+    setWatchedSec(0);
+    setTracking(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taskId, videoUrl]);
+
+  // Saved progress is a share of the requirement; turn it back into seconds.
+  useEffect(() => {
+    const restored = Math.min(1, watchPercent || 0) * required;
+    setWatchedSec(counterRef.current.restore(restored));
+  }, [watchPercent, required, taskId]);
+
+  const record = useCallback(
+    (positionSec, playing, duration) => {
+      if (duration > 0) setDurationSec((d) => (d === duration ? d : duration));
+      const need = requiredWatchSeconds(minWatchSeconds, duration || durationSec);
+      const total = counterRef.current.tick(positionSec, Date.now(), playing);
+      setWatchedSec(total);
+      if (completedRef.current) return;
+      if (total >= need) {
+        completedRef.current = true;
+        onProgress?.(1);
+        onComplete?.();
+        return;
+      }
+      const now = Date.now();
+      if (now - lastEmit.current >= 5000) {
+        lastEmit.current = now;
+        onProgress?.(Math.min(0.99, total / need));
+      }
+    },
+    [minWatchSeconds, durationSec, onProgress, onComplete]
+  );
+
+  const recordRef = useRef(record);
+  recordRef.current = record;
+
+  const youtube = isYouTube(videoUrl);
+
+  /*
+   * YouTube: the embed already has enablejsapi=1. Saying "listening" makes the
+   * player post infoDelivery messages with currentTime / playerState, which is
+   * all the counter needs; no IFrame API script.
+   */
+  useEffect(() => {
+    if (!youtube || !started) return undefined;
+    let heard = false;
+    // playerState arrives only when it changes; currentTime arrives every ~250 ms.
+    let playerState = null;
+    const onMessage = (e) => {
+      if (e.origin !== YT_ORIGIN || e.source !== frameRef.current?.contentWindow) return;
+      let msg;
+      try {
+        msg = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      } catch {
+        return;
+      }
+      if (!msg || (msg.event !== 'infoDelivery' && msg.event !== 'initialDelivery')) return;
+      const info = msg.info || {};
+      heard = true;
+      if (typeof info.playerState === 'number') playerState = info.playerState;
+      if (typeof info.currentTime === 'number') {
+        // 1 = playing; unknown counts as playing, since time only moves while it plays.
+        const playing = playerState === null || playerState === 1;
+        recordRef.current(info.currentTime, playing, Number(info.duration) || 0);
+      } else if (Number(info.duration) > 0) {
+        setDurationSec(Number(info.duration));
+      }
+    };
+    window.addEventListener('message', onMessage);
+    const hello = window.setInterval(() => {
+      if (heard) return;
+      frameRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'listening', id: taskId, channel: 'widget' }),
+        YT_ORIGIN
+      );
+    }, 500);
+    // If the player never answers, say so instead of leaving a silent bar.
+    const giveUp = window.setTimeout(() => {
+      if (!heard) setTracking(false);
+    }, 20000);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      window.clearInterval(hello);
+      window.clearTimeout(giveUp);
+    };
+  }, [youtube, started, taskId]);
+
+  const handleTimeUpdate = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    record(v.currentTime, !v.paused && !v.ended, v.duration || 0);
+  };
+
+  const share = required > 0 ? Math.min(1, watchedSec / required) : 0;
+  const status = done ? 'Watched' : `${formatWatchMinutes(watchedSec, required)} watched`;
+  const ytId = youtube ? youtubeVideoId(videoUrl) : null;
+  const thumb = youtubeThumbnail(ytId);
+  const VideoPlayer = isHls(videoUrl) ? HlsVideoPlayer : NativeVideoPlayer;
+  const requiredMin = Math.max(1, Math.round(required / 60));
+
+  return (
+    <div className={`mbw-video ${youtube ? 'mbw-video--embed' : 'mbw-video--hosted'} lesson-video`}>
+      <header className="lesson-video__head">
+        <Video size={18} aria-hidden />
+        <h3 className="lesson-video__title">{title}</h3>
+        <span className="lesson-video__pct">{status}</span>
+      </header>
+      <div className="mbw-video__frame lesson-video__frame">
+        {!started ? (
+          <button
+            type="button"
+            className={`mbw-video__poster${youtube ? ' mbw-video__poster--youtube' : ''}`}
+            onClick={() => setStarted(true)}
+            aria-label={`Play ${title}`}
+          >
+            {thumb && <img src={thumb} alt="" className="mbw-video__poster-thumb" aria-hidden="true" />}
+            <span className="mbw-video__poster-icon" aria-hidden="true">
+              <Play size={28} fill="currentColor" strokeWidth={0} />
+            </span>
+            <span className="mbw-video__poster-label">{youtube ? 'Tap to play video' : title}</span>
+          </button>
+        ) : youtube ? (
+          <iframe
+            ref={frameRef}
+            title={title}
+            src={youtubeEmbed(videoUrl, { autoplay: true })}
+            sandbox="allow-scripts allow-same-origin allow-presentation"
+            allow="accelerometer; autoplay; encrypted-media; gyroscope; fullscreen"
+            allowFullScreen
+            loading="eager"
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        ) : (
+          <VideoPlayer
+            videoUrl={videoUrl}
+            videoRef={videoRef}
+            onTimeUpdate={handleTimeUpdate}
+            onEnded={handleTimeUpdate}
+            captionsUrl={captionsUrl}
+            captionsLabel={captionsLabel}
+          />
+        )}
+      </div>
+      {started ? youtube ? <YouTubeExtras frameRef={frameRef} /> : <VideoExtras videoRef={videoRef} /> : null}
+      <p className="muted mbw-video__hint">
+        {done
+          ? 'You have watched enough of this video. The next lesson is open.'
+          : `Watch at least ${requiredMin} minute${requiredMin === 1 ? '' : 's'} to open the next lesson. Skipping ahead does not count; your time is saved as you watch.`}
+      </p>
+      {!tracking && !done ? (
+        <p className="mbw-video__hint" role="status">
+          Your watch time is not being recorded in this browser. Try reloading the page, or contact
+          support if this keeps happening.
+        </p>
+      ) : null}
+      <div className="mbw-video__progress">
+        <div className="mbw-video__bar" style={{ width: `${done ? 100 : share * 100}%` }} />
+        <span className="muted">{status}</span>
+      </div>
+    </div>
+  );
+}
+
+function PercentGatedVideo({
   taskId,
   videoUrl,
   title,

@@ -27,6 +27,13 @@ import { TASK_TYPES } from '../services/mbwService';
 
 const T = (p) => `/templates/lep/${p}`;
 
+/*
+ * A session recording that is the whole lesson is done by watching it, not by
+ * ticking a box: at least 10 minutes of real playing time (or most of a
+ * shorter film) opens the next lesson. See utils/watchTime.
+ */
+export const LEP_MIN_WATCH_SECONDS = 10 * 60;
+
 export const LEP_STATIC_TASKS = [
   /* ---------------------------------------------------------- Orientation */
   {
@@ -410,14 +417,14 @@ export const LEP_STATIC_TASKS = [
     phase: 'week-2',
     week: 'Day 3',
     title: '27 Principles',
-    type: TASK_TYPES.CHECKLIST,
+    type: TASK_TYPES.WATCH_ONLY,
+    minWatchSeconds: LEP_MIN_WATCH_SECONDS,
     /* The video is served by getLessonAsset (functions/lessonAssets.js), never from here. */
     requiresWatch: true,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
     description: 'Watch the 27 Principles session and note the ones you will act on.',
-    checklistItems: ['I have watched the 27 Principles session'],
   },
   {
     id: 'lep-day3-5-rituals',
@@ -425,14 +432,14 @@ export const LEP_STATIC_TASKS = [
     phase: 'week-2',
     week: 'Day 3',
     title: 'Practising the 5 Rituals',
-    type: TASK_TYPES.CHECKLIST,
+    type: TASK_TYPES.WATCH_ONLY,
+    minWatchSeconds: LEP_MIN_WATCH_SECONDS,
     /* The video is served by getLessonAsset (functions/lessonAssets.js), never from here. */
     requiresWatch: true,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
     description: 'Start the five daily rituals and keep them going.',
-    checklistItems: ['I know all five rituals', 'I have started practising them daily'],
   },
   {
     id: 'lep-day3-brand-roadmap',
@@ -440,14 +447,14 @@ export const LEP_STATIC_TASKS = [
     phase: 'week-2',
     week: 'Day 3',
     title: 'Differentiated Brand and the 0.5% League Roadmap',
-    type: TASK_TYPES.CHECKLIST,
-    requiresWatch: false,
+    type: TASK_TYPES.WATCH_ONLY,
+    minWatchSeconds: LEP_MIN_WATCH_SECONDS,
+    requiresWatch: true,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
     description:
       'Understand how to use your differentiated brand to build your 0.5% League roadmap.',
-    checklistItems: ['I understand how to build my 0.5% League roadmap'],
   },
   {
     id: 'lep-day3-mentors',
@@ -469,13 +476,13 @@ export const LEP_STATIC_TASKS = [
     phase: 'week-2',
     week: 'Day 3',
     title: 'Getting Maximum Value from LEP',
-    type: TASK_TYPES.CHECKLIST,
-    requiresWatch: false,
+    type: TASK_TYPES.WATCH_ONLY,
+    minWatchSeconds: LEP_MIN_WATCH_SECONDS,
+    requiresWatch: true,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
     description: 'Know what the programme offers beyond the sessions and how to use it.',
-    checklistItems: ['I know how to get the most from this programme'],
   },
   {
     id: 'lep-day3-feedback',
@@ -569,8 +576,9 @@ export const LEP_STATIC_TASKS = [
     phase: 'week-2',
     week: 'Week 2',
     title: 'Resume Template and Samples',
-    type: TASK_TYPES.CHECKLIST,
-    requiresWatch: false,
+    type: TASK_TYPES.WATCH_ONLY,
+    minWatchSeconds: LEP_MIN_WATCH_SECONDS,
+    requiresWatch: true,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
@@ -579,7 +587,6 @@ export const LEP_STATIC_TASKS = [
       { label: 'Sample Resume Template', url: T('resume-template.pdf') },
       { label: 'Iron Lady Resume Template', url: '/templates/Iron Lady Resume Template.doc' },
     ],
-    checklistItems: ['I have studied the resume template and samples'],
   },
   {
     id: 'lep-resume-bootcamp',
@@ -587,13 +594,13 @@ export const LEP_STATIC_TASKS = [
     phase: 'week-2',
     week: 'Week 2',
     title: 'Jobseekers Bootcamp',
-    type: TASK_TYPES.CHECKLIST,
-    requiresWatch: false,
+    type: TASK_TYPES.WATCH_ONLY,
+    minWatchSeconds: LEP_MIN_WATCH_SECONDS,
+    requiresWatch: true,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
     description: 'Watch the Jobseekers Bootcamp recording.',
-    checklistItems: ['I have watched the bootcamp recording'],
   },
   {
     id: 'lep-resume-prepare',
