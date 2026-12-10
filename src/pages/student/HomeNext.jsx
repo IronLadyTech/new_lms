@@ -31,6 +31,18 @@ import DashboardSkeleton from '../../components/ui/DashboardSkeleton';
 import EmptyState from '../../components/ui/EmptyState';
 import '../../styles/stitchHome.css';
 
+/*
+ * Dashboard, Schedule, Browse and Progress are separate routes, so each switch
+ * remounts this page. Without a cache every switch waited on four fetches and
+ * three task engines behind the skeleton. Keep the last lists and the last
+ * built dashboard for the signed-in learner: show them at once, refresh behind.
+ */
+const homeCache = { uid: null, lists: null, data: null };
+
+function cachedFor(uid) {
+  return uid && homeCache.uid === uid ? homeCache : null;
+}
+
 /**
  * @param {object} props
  * @param {'dashboard'|'schedule'|'browse'|'progress'} [props.view] - which body to render inside
@@ -43,11 +55,12 @@ export default function HomeNext({ view = 'dashboard' }) {
   const { batchIds: moderatedBatchIds } = useModeratedBatchIds();
   const moderatedKey = moderatedBatchIds.join(',');
 
-  const [courses, setCourses] = useState([]);
-  const [announcements, setAnnouncements] = useState([]);
-  const [activities, setActivities] = useState([]);
-  const [visibleEvents, setVisibleEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const initialCache = cachedFor(user?.uid);
+  const [courses, setCourses] = useState(() => initialCache?.lists?.courses || []);
+  const [announcements, setAnnouncements] = useState(() => initialCache?.lists?.announcements || []);
+  const [activities, setActivities] = useState(() => initialCache?.lists?.activities || []);
+  const [visibleEvents, setVisibleEvents] = useState(() => initialCache?.lists?.visibleEvents || []);
+  const [loading, setLoading] = useState(() => !initialCache?.lists);
   const [loadError, setLoadError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -69,8 +82,9 @@ export default function HomeNext({ view = 'dashboard' }) {
     }
 
     let cancelled = false;
+    const hasCache = Boolean(cachedFor(user.uid)?.lists);
     (async () => {
-      setLoading(true);
+      if (!hasCache) setLoading(true);
       setLoadError('');
       try {
         const [list, allAnnouncements, acts, events] = await Promise.all([
@@ -81,19 +95,27 @@ export default function HomeNext({ view = 'dashboard' }) {
         ]);
         if (cancelled) return;
 
-        setCourses(list);
-        setAnnouncements(getActiveAnnouncementsForUser(allAnnouncements, user.uid));
-        setActivities(acts);
-        setVisibleEvents(
-          resolveVisibleEvents(events, {
+        const lists = {
+          courses: list,
+          announcements: getActiveAnnouncementsForUser(allAnnouncements, user.uid),
+          activities: acts,
+          visibleEvents: resolveVisibleEvents(events, {
             role,
             batchId: profile?.batchId || '',
             moderatedBatchIds,
-          })
-        );
+          }),
+        };
+        if (homeCache.uid !== user.uid) homeCache.data = null;
+        homeCache.uid = user.uid;
+        homeCache.lists = lists;
+        setCourses(lists.courses);
+        setAnnouncements(lists.announcements);
+        setActivities(lists.activities);
+        setVisibleEvents(lists.visibleEvents);
       } catch (err) {
         console.error(err);
-        if (!cancelled) {
+        // A failed background refresh keeps what is already on screen.
+        if (!cancelled && !hasCache) {
           setLoadError('We could not load your dashboard. Check your connection and try again.');
         }
       } finally {
@@ -123,8 +145,8 @@ export default function HomeNext({ view = 'dashboard' }) {
     (!canOpenLep || !lepEngine.loading) &&
     !streak.loading;
 
-  const data = useMemo(() => {
-    if (!user || isGuest || isBlocked || loading || loadError) return null;
+  const freshData = useMemo(() => {
+    if (!user || isGuest || isBlocked || loading || loadError || !enginesReady) return null;
     return buildStitchHomeDashboard({
       user,
       profile,
@@ -146,6 +168,7 @@ export default function HomeNext({ view = 'dashboard' }) {
     isBlocked,
     loading,
     loadError,
+    enginesReady,
     profile,
     role,
     courses,
@@ -158,16 +181,23 @@ export default function HomeNext({ view = 'dashboard' }) {
     streak.summary,
   ]);
 
+  useEffect(() => {
+    if (freshData && user?.uid && homeCache.uid === user.uid) homeCache.data = freshData;
+  }, [freshData, user?.uid]);
+
+  // While the engines reload after a route switch, keep showing the last dashboard.
+  const data = freshData || (!loadError ? cachedFor(user?.uid)?.data : null) || null;
+
   /* /app/home#courses (My Courses, and links from other pages): land on the programmes, as the old Home did. */
   useEffect(() => {
-    if (loading || window.location.hash !== '#courses') return undefined;
+    if (!data || window.location.hash !== '#courses') return undefined;
     const timer = window.setTimeout(() => {
       document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 100);
     return () => window.clearTimeout(timer);
-  }, [loading]);
+  }, [Boolean(data)]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (authLoading || (user && !isGuest && !isBlocked && (loading || !enginesReady) && !loadError)) {
+  if (authLoading || (user && !isGuest && !isBlocked && !data && (loading || !enginesReady) && !loadError)) {
     return (
       <div className="page">
         <DashboardSkeleton />
