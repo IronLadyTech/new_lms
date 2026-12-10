@@ -1,6 +1,7 @@
 import TemplateReadOnly from '../mbw/TemplateReadOnly';
 import { submissionPreview } from '../../utils/mbwDisplay';
 import { getSubmissionMediaUrls } from '../../utils/submissionMedia';
+import { normalizeSubmissionFiles } from '../../utils/submissionFiles';
 
 function formatSubmissionDate(value) {
   if (!value) return '';
@@ -44,7 +45,31 @@ export default function SubmissionReviewView({ submission, task }) {
         </div>
       )}
 
-      {submission.fileUrl && submission.fileUrl !== mediaUrl && submission.fileUrl !== audioUrl && (
+      {/* Several files on one task (graduation deck + report): every one, not only the last. */}
+      {(() => {
+        const files = normalizeSubmissionFiles(submission).filter(
+          (f) => f.kind === 'file' && f.url !== mediaUrl && f.url !== audioUrl
+        );
+        return files.length > 1 ? (
+          <div className="cx-review-block">
+            <h3 className="cx-review-block__title">Files</h3>
+            <ul className="mbw-submission__files">
+              {files.map((f) => (
+                <li key={f.url}>
+                  <a href={f.url} target="_blank" rel="noreferrer">
+                    {f.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null;
+      })()}
+
+      {submission.fileUrl &&
+        submission.fileUrl !== mediaUrl &&
+        submission.fileUrl !== audioUrl &&
+        !(Array.isArray(submission.files) && submission.files.length > 1) && (
         <div className="cx-review-block">
           <h3 className="cx-review-block__title">File</h3>
           <a href={submission.fileUrl} target="_blank" rel="noreferrer">

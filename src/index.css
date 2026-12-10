@@ -23668,3 +23668,17 @@ html:has(.mbw-program-page--lep) {
   margin: 4px 0 0;
   color: var(--muted);
 }
+
+/* Several files on one task (graduation deck + report). */
+.mbw-submission__files {
+  margin: 6px 0 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 4px;
+}
+
+.mbw-submission__files--picked {
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+  color: var(--text);
+}

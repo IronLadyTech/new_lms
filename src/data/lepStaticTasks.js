@@ -722,12 +722,20 @@ export const LEP_STATIC_TASKS = [
     phase: 'week-4',
     week: 'Day 8',
     title: 'Graduation Preparations',
-    type: TASK_TYPES.CHECKLIST,
+    type: TASK_TYPES.FILE_UPLOAD,
     requiresWatch: false,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Prepare for graduation day.',
+    description:
+      'Prepare your 2-minute graduation presentation and your Graduation Report, and upload both here before Friday.',
+    /* Deck and report, like the app: each file stays on the task. */
+    multipleFiles: true,
+    accept: '.pdf,.ppt,.pptx,.doc,.docx',
+    uploadKind: 'file',
+    uploadHint: 'Your deck and Graduation Report',
+    uploadPickLabel: 'Choose your deck and Graduation Report',
+    uploadSubmitLabel: 'Upload graduation files',
     brief: {
       title: 'Get ready for your Graduation Day',
       intro:
@@ -744,8 +752,8 @@ export const LEP_STATIC_TASKS = [
         },
         '**Complete your Graduation Report** (Word document).',
       ],
+      note: 'Upload both **on this screen before Friday**: your deck (PDF or PowerPoint) and your Graduation Report (Word).',
     },
-    checklistItems: ['I have completed my graduation preparations'],
   },
   {
     id: 'lep-day8-alumni',

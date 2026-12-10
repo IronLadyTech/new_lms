@@ -3,6 +3,7 @@ import { CalendarCheck, CheckCircle2 } from 'lucide-react';
 import TemplateReadOnly from '../mbw/TemplateReadOnly';
 import { submissionPreview } from '../../utils/mbwDisplay';
 import { getSubmissionBlob, submissionBlobKey } from '../../utils/submissionBlobStore';
+import { normalizeSubmissionFiles } from '../../utils/submissionFiles';
 import { getSubmissionMediaUrls, hasCloudMedia } from '../../utils/submissionMedia';
 
 function formatSubmissionDate(value) {
@@ -80,6 +81,7 @@ export default function LearnerSubmissionPreview({ submission, task, userId, pro
   const isVideoTask = task?.type === 'video_record';
 
   const fileName = submission.fileName || localMeta?.fileName || 'Download file';
+  const manyFiles = normalizeSubmissionFiles(submission).filter((f) => f.kind === 'file');
   const hasWeekEntries = (submission.weekEntries?.length ?? 0) > 0;
   const isRecurringPost = task?.type === 'recurring_post' || hasWeekEntries;
   // The ticked items are listed below, so a 'x/y practices done' line above them only repeats them.
@@ -145,7 +147,22 @@ export default function LearnerSubmissionPreview({ submission, task, userId, pro
         </div>
       )}
 
-      {fileUrl && (
+      {manyFiles.length > 1 && (
+        <div className="cx-review-block">
+          <h3 className="cx-review-block__title">Uploaded files</h3>
+          <ul className="mbw-submission__files">
+            {manyFiles.map((f) => (
+              <li key={f.url}>
+                <a href={f.url} target="_blank" rel="noreferrer" download={f.name}>
+                  {f.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {fileUrl && manyFiles.length <= 1 && (
         <div className="cx-review-block">
           <h3 className="cx-review-block__title">Uploaded file</h3>
           <a href={fileUrl} target="_blank" rel="noreferrer" download={fileName}>

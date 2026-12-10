@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { saveSubmissionBlob, submissionBlobKey } from '../../utils/submissionBlobStore';
 import { getSubmissionProgramConfig } from './submissionProgramConfig';
 import TaskTemplateDownloads from './TaskTemplateDownloads';
+import { appendSubmissionFiles, normalizeSubmissionFiles } from '../../utils/submissionFiles';
 
 /*
  * Documents had no ceiling at all — only video did — so nothing stopped a
@@ -27,6 +28,9 @@ export default function FileUpload({
 }) {
   const { storageEnabled, uploadFile } = getSubmissionProgramConfig(program);
   const [file, setFile] = useState(null);
+  /* `task.multipleFiles`: several picked at once, each kept on the task. */
+  const multiple = Boolean(task.multipleFiles);
+  const [picked, setPicked] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(null);
   const [error, setError] = useState('');
@@ -37,6 +41,7 @@ export default function FileUpload({
   const submitLabel = submitLabelOverride || task.uploadSubmitLabel || 'Submit file';
   const skipLabel = task.uploadSkipLabel || 'Continue without uploading';
   const uploadKind = task.uploadKind || 'file';
+  const savedFiles = multiple ? normalizeSubmissionFiles(submission) : [];
 
   const chooseFile = (picked) => {
     setError('');
@@ -52,6 +57,70 @@ export default function FileUpload({
       return;
     }
     setFile(picked);
+  };
+
+  const chooseFiles = (list) => {
+    setError('');
+    const all = Array.from(list || []);
+    const tooBig = all.find((f) => f.size > MAX_DOCUMENT_BYTES);
+    if (tooBig) {
+      setError(
+        `${tooBig.name} is ${readableSize(tooBig.size)}. The limit is ${readableSize(
+          MAX_DOCUMENT_BYTES
+        )} for each file — please upload a smaller version.`
+      );
+      setPicked([]);
+      return;
+    }
+    setPicked(all);
+    // Without cloud storage only the single-file path runs: it keeps the last one.
+    setFile(all[all.length - 1] || null);
+  };
+
+  const handleUploadMany = async () => {
+    if (!picked.length || !storageEnabled) return;
+    setUploading(true);
+    setUploadProgress(null);
+    setError('');
+    uploadAbortRef.current = new AbortController();
+    try {
+      const added = [];
+      for (const f of picked) {
+        const uploaded = await uploadFile(userId, task.id, f, uploadKind, {
+          onProgress: setUploadProgress,
+          signal: uploadAbortRef.current.signal,
+        });
+        if (uploaded?.url) {
+          added.push({
+            url: uploaded.url,
+            name: uploaded.fileName || f.name,
+            type: f.type || null,
+            kind: 'file',
+            uploadedAt: new Date().toISOString(),
+            path: uploaded.path || null,
+          });
+        }
+      }
+      if (!added.length) throw new Error('Upload failed');
+      const last = added[added.length - 1];
+      await onSubmit({
+        files: appendSubmissionFiles(submission, added),
+        fileUrl: last.url,
+        fileName: last.name,
+        filePath: last.path,
+        fileType: last.type,
+        localFallback: false,
+        storageSkipped: false,
+        hasLocalRecording: false,
+      });
+      setPicked([]);
+    } catch (e) {
+      setError(e?.name === 'AbortError' ? 'Upload cancelled.' : e.message || 'Upload failed');
+    } finally {
+      setUploading(false);
+      setUploadProgress(null);
+      uploadAbortRef.current = null;
+    }
   };
 
   const handleUpload = async () => {
@@ -135,7 +204,21 @@ export default function FileUpload({
   return (
     <div className="mbw-submission">
       <TaskTemplateDownloads taskId={task.id} task={task} program={program} />
-      {saved && (
+      {multiple && savedFiles.length > 0 && (
+        <div className="mbw-submission__saved">
+          <strong>Submitted files:</strong>
+          <ul className="mbw-submission__files">
+            {savedFiles.map((f) => (
+              <li key={f.url}>
+                <a href={f.url} target="_blank" rel="noreferrer">
+                  {f.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {saved && !(multiple && savedFiles.length > 0) && (
         <div className="mbw-submission__saved">
           <strong>Submitted file:</strong>{' '}
           {submission.fileUrl ? (
@@ -157,14 +240,29 @@ export default function FileUpload({
       <input
         type="file"
         accept={task.accept || '.pdf,.doc,.docx'}
-        onChange={(e) => chooseFile(e.target.files?.[0] || null)}
+        multiple={multiple}
+        aria-label={multiple ? task.uploadPickLabel || 'Choose files' : undefined}
+        onChange={(e) =>
+          multiple ? chooseFiles(e.target.files) : chooseFile(e.target.files?.[0] || null)
+        }
         disabled={!canSubmit && saved}
       />
+      {multiple && picked.length > 0 && (
+        <ul className="mbw-submission__files mbw-submission__files--picked">
+          {picked.map((f) => (
+            <li key={`${f.name}-${f.size}`}>
+              {f.name} · {readableSize(f.size)}
+            </li>
+          ))}
+        </ul>
+      )}
       {/* Stated before they pick, not only after a rejection. */}
       <p className="mbw-task__hint muted">
+        {task.uploadHint ? `${task.uploadHint} · ` : ''}
         {(task.accept || '.pdf,.doc,.docx').replace(/\./g, '').toUpperCase().replace(/,/g, ', ')}
         {' · up to '}
         {readableSize(MAX_DOCUMENT_BYTES)}
+        {multiple ? ' each' : ''}
       </p>
       {!storageEnabled && (
         <p className="mbw-task__hint muted">
@@ -190,8 +288,8 @@ export default function FileUpload({
         <button
           type="button"
           className="btn btn-primary"
-          disabled={!canSubmit || !file || uploading}
-          onClick={handleUpload}
+          disabled={!canSubmit || (multiple ? !picked.length : !file) || uploading}
+          onClick={multiple && storageEnabled ? handleUploadMany : handleUpload}
         >
           {uploading ? 'Uploading…' : submitLabel}
         </button>
