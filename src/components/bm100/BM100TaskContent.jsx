@@ -304,7 +304,7 @@ export default function BM100TaskContent({
   playerControls = null,
   assignmentGuidance = false,
   lessonContext = null,
-  tabbed = false,
+  noTabs = false,
 }) {
   const { getTaskDurationHint } = program.utils;
   /*
@@ -314,8 +314,8 @@ export default function BM100TaskContent({
    */
   /* LEP keeps one stacked layout down to phone width, where the tabs return. */
   const wide = useMediaQuery(lessonContext ? '(min-width: 561px)' : '(min-width: 1024px)');
-  /* `tabbed` (LEP next): Overview and Your work as tabs at every width. */
-  const stacked = wide && !tabbed;
+  /* `noTabs` (LEP next): the task and the work on one page at every width. */
+  const stacked = wide || noTabs;
   const {
     task,
     submission,

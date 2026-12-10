@@ -387,7 +387,7 @@ export default function LEPNextPage() {
                     lessonContext={lessonContext ? { ...lessonContext, onBack: closeLesson } : null}
                     prevLessonTitle={prevLessonTitle}
                     assignmentGuidance
-                    tabbed
+                    noTabs
                     playerControls={{
                       expanded: !showRail,
                       onToggleExpand: railDrawer

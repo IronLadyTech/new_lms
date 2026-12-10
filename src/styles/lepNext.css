@@ -1369,3 +1369,37 @@
     transition: none;
   }
 }
+
+/*
+ * "About this task" reads as the lesson's opening paragraph, not a boxed card:
+ * the task and the work stay on one page with nothing behind a tab, and the
+ * description costs a few lines rather than a panel. The heading stays for
+ * screen readers.
+ */
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__panel:not(.mbw-task__submission) {
+  margin: 0 0 20px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.stitch-home
+  .lep-next
+  .mbw-task.mbw-task--lep
+  .mbw-task__panel:not(.mbw-task__submission)
+  > .mbw-task__panel-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__panel:not(.mbw-task__submission) .mbw-task__desc {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--ln-body);
+}
