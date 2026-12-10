@@ -248,7 +248,8 @@ function NotificationListItem({ notification, onDismiss, onNavigate }) {
   );
 }
 
-export default function NotificationBell() {
+/** `triggerClassName`: the bell button's look where a page brings its own header (Stitch). */
+export default function NotificationBell({ triggerClassName = '' } = {}) {
   const { user, profile, isGuest } = useAuth();
   const [open, setOpen] = useState(false);
   const [events, setEvents] = useState([]);
@@ -441,7 +442,7 @@ export default function NotificationBell() {
     <div className={`notification-bell${open ? ' is-open' : ''}`}>
       <button
         type="button"
-        className="notification-bell__trigger"
+        className={`notification-bell__trigger${triggerClassName ? ` ${triggerClassName}` : ''}`}
         onClick={() => setOpen((v) => !v)}
         aria-label={`Notifications${count ? `, ${count} new` : ''}`}
         aria-expanded={open}

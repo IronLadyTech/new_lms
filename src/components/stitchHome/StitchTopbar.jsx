@@ -1,4 +1,9 @@
-import { Bell, ChevronDown, Menu } from 'lucide-react';
+import { ChevronDown, Menu, Shield } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import NotificationBell from '../NotificationBell';
+import WidgetErrorBoundary from '../WidgetErrorBoundary';
+import { useAuth } from '../../context/AuthContext';
+import { isAdminRole, isModeratorOnly } from '../../utils/roles';
 
 /**
  * @param {object} props
@@ -9,6 +14,17 @@ import { Bell, ChevronDown, Menu } from 'lucide-react';
  * @param {() => void} [props.onOpenProfile] - opens the profile panel
  */
 export default function StitchTopbar({ learner, title, subtitle, onOpenMenu, onOpenProfile }) {
+  // As the old header: staff reach their portal from the learner pages.
+  // Outside an AuthProvider (isolated renders) the bell and portal link are simply absent.
+  let auth = null;
+  try {
+    auth = useAuth();
+  } catch {
+    auth = null;
+  }
+  const role = auth?.role;
+  const showAdminLink = Boolean(auth?.user) && isAdminRole(role) && !auth?.isGuest;
+  const moderator = isModeratorOnly(role);
   return (
     <header className="sh-header">
       <span className="sh-header-logo">
@@ -38,9 +54,22 @@ export default function StitchTopbar({ learner, title, subtitle, onOpenMenu, onO
       </div>
 
       <div className="sh-header-actions">
-        <button type="button" className="sh-bell" aria-label="Notifications">
-          <Bell size={16} strokeWidth={2} aria-hidden />
-        </button>
+        {showAdminLink && (
+          <Link
+            to={moderator ? '/cx/home' : '/portal'}
+            className="sh-admin-link"
+            aria-label={moderator ? 'CX portal' : 'Admin portal'}
+          >
+            <Shield size={15} strokeWidth={2} aria-hidden />
+            <span>{moderator ? 'CX' : 'Admin'}</span>
+          </Link>
+        )}
+        {/* The real bell: events, tickets, announcements and reviews, as on the old header. */}
+        {auth ? (
+          <WidgetErrorBoundary name="NotificationBell">
+            <NotificationBell triggerClassName="sh-bell" />
+          </WidgetErrorBoundary>
+        ) : null}
 
         <span className="sh-header-rule" aria-hidden="true" />
 

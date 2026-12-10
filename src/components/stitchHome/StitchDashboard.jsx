@@ -3,6 +3,7 @@ import StitchContinueLearning from './StitchContinueLearning';
 import StitchStatsAchievements from './StitchStatsAchievements';
 import StitchHoursAndProgress from './StitchHoursAndProgress';
 import StitchAnnouncement from './StitchAnnouncement';
+import StitchOtherCourses from './StitchOtherCourses';
 import StitchPaymentBanner from './StitchPaymentBanner';
 import StitchEventsRail from './StitchEventsRail';
 import StitchProgrammes from './StitchProgrammes';
@@ -36,6 +37,7 @@ export default function StitchDashboard({ data, onLogout }) {
       </div>
 
       <StitchProgrammes programmes={data.programmes} />
+      <StitchOtherCourses courses={data.otherCourses} />
       <StitchPracticeStreak streak={data.practiceStreak} />
     </StitchShell>
   );

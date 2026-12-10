@@ -8,6 +8,7 @@ import { getRoleLabel } from '../utils/roles';
 import { getProgramLessonPath } from '../utils/programTaskRoutes';
 import { getProgramMarketingUrl } from '../utils/courseDisplay';
 import {
+  courseCodeToProgramId,
   PROGRAM_JOURNEY,
   PROGRAM_ACCESS,
   canAccessProgram,
@@ -16,7 +17,6 @@ import {
   getEnrolledProgramIds,
   getProgramAccessState,
   canOpenProgramTasks,
-  courseCodeToProgramId,
 } from '../utils/programAccess';
 import {
   computeSectionProgress as computeMbwSectionProgress,
@@ -67,7 +67,7 @@ const PROGRAM_META = {
 
 const NAV = {
   primary: [
-    { id: 'dashboard', label: 'Dashboard', icon: 'layout-grid', href: '/app/home-next' },
+    { id: 'dashboard', label: 'Dashboard', icon: 'layout-grid', href: '/app/home' },
     { id: 'browse', label: 'Browse Courses', icon: 'book-open', href: '/app/browse' },
     { id: 'my-courses', label: 'My Courses', icon: 'folder', href: '/app/home#courses' },
     { id: 'schedule', label: 'Schedule', icon: 'calendar', href: '/app/schedule' },
@@ -795,14 +795,30 @@ function buildPracticeStreak(streakSummary) {
   };
 }
 
+/* Courses that are not one of the three programmes. The old Home listed every
+   course with a link to its page; the programme cards cover only LEP, 100BM
+   and MBW, so the rest are listed here rather than disappearing. */
+function buildOtherCourses(courses = []) {
+  return (courses || [])
+    .filter((c) => c?.id && !courseCodeToProgramId(c.code))
+    .map((c) => ({
+      id: c.id,
+      title: c.title || c.name || 'Course',
+      subtitle: c.subtitle || c.shortDescription || c.description || '',
+      href: `/app/course/${c.id}`,
+    }));
+}
+
 function buildAnnouncements(list = []) {
-  return (list || []).slice(0, 5).map((a) => {
+  // Every current announcement, as the old Home's feed showed them (it had no cap).
+  return (list || []).slice(0, 20).map((a) => {
     const expires = formatExpiresIn(a) || '';
     return {
       id: a.id,
       title: a.title || 'Announcement',
       subtitle:
         [a.body || a.message || '', expires].filter(Boolean).join(' · ') || 'Iron Lady update',
+      tags: Array.isArray(a.tags) ? a.tags.filter(Boolean) : [],
     };
   });
 }
@@ -846,6 +862,7 @@ export function buildStitchHomeDashboard({
     events,
     activity: buildActivity(activities, courses),
     programmes: buildProgrammes(profile, courses, engines),
+    otherCourses: buildOtherCourses(courses),
     /* Every programme, enrolled or not — the Browse Courses catalogue. */
     catalogue: buildProgrammes(profile, courses, engines, true),
     practiceStreak: buildPracticeStreak(streakSummary),

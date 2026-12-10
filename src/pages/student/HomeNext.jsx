@@ -158,6 +158,15 @@ export default function HomeNext({ view = 'dashboard' }) {
     streak.summary,
   ]);
 
+  /* /app/home#courses (My Courses, and links from other pages): land on the programmes, as the old Home did. */
+  useEffect(() => {
+    if (loading || window.location.hash !== '#courses') return undefined;
+    const timer = window.setTimeout(() => {
+      document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+
   if (authLoading || (user && !isGuest && !isBlocked && (loading || !enginesReady) && !loadError)) {
     return (
       <div className="page">

@@ -2807,3 +2807,111 @@
     display: none !important;
   }
 }
+
+/* Announcements: "+N more" opens the rest. */
+.stitch-home .sh-announce__more {
+  min-height: 32px;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.stitch-home .sh-announce__list {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--sh-border);
+}
+
+.stitch-home .sh-announce__list li {
+  display: grid;
+  gap: 2px;
+}
+
+.stitch-home .sh-announce__sub {
+  white-space: normal;
+}
+
+.stitch-home .sh-announce__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* The notification bell's count, on the Stitch top bar's bell. */
+.stitch-home .sh-bell {
+  position: relative;
+}
+
+/* Staff: Admin / CX portal link beside the bell. */
+.stitch-home .sh-admin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--sh-border);
+  border-radius: 999px;
+  background: var(--sh-surface);
+  color: var(--sh-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.stitch-home .sh-admin-link:hover {
+  box-shadow: var(--sh-shadow-md);
+}
+
+.stitch-home .sh-bell .notification-bell__badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+}
+
+/* Courses outside the three programmes. */
+.stitch-home .sh-other-courses__title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.stitch-home .sh-other-courses__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stitch-home .sh-other-courses__list li + li {
+  border-top: 1px solid var(--sh-border);
+}
+
+.stitch-home .sh-other-courses__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+  color: var(--sh-ink);
+  text-decoration: none;
+}
+
+.stitch-home .sh-other-courses__name {
+  display: block;
+  font-weight: 600;
+}
+
+.stitch-home .sh-other-courses__sub {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--sh-muted);
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}

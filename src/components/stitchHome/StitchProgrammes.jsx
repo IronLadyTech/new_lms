@@ -314,7 +314,7 @@ export default function StitchProgrammes({ programmes = [] }) {
    */
   if (!items.length) {
     return (
-      <section className="il-programs sh-full">
+      <section id="courses" className="il-programs sh-full">
         <div className="il-programs__wrap">
           <p className="il-programs__kicker">Programs</p>
           <h2 className="il-programs__title">Your programmes</h2>
@@ -323,7 +323,7 @@ export default function StitchProgrammes({ programmes = [] }) {
           </p>
           <Link
             className="il-prog-btn il-prog-btn--primary il-programs__browse"
-            to="/app/home#courses"
+            to="/app/browse"
           >
             Browse courses
             <ArrowRight size={15} strokeWidth={2.4} aria-hidden />
@@ -334,7 +334,7 @@ export default function StitchProgrammes({ programmes = [] }) {
   }
 
   return (
-    <section className="il-programs sh-full">
+    <section id="courses" className="il-programs sh-full">
       <div className="il-programs__wrap">
         <p className="il-programs__kicker">Programs</p>
         <h2 className="il-programs__title">Your programmes</h2>

@@ -875,3 +875,12 @@
     text-align: center;
   }
 }
+
+/* What "Continue as guest" gives her, as on the old login. */
+.stitch-login .sl-guest-note {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--sl-muted);
+}

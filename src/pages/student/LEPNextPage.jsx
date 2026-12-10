@@ -1,5 +1,5 @@
 /*
- * LEP in the Home (next) design — /app/lep-next, beside the live /app/lep.
+ * LEP in the Home (next) design — the live /app/lep (the old page is at /app/lep-old).
  *
  * Same task engine, same submissions, same lesson content as LEPPage: only the
  * frame around them is new. The schedule and the lesson column are drawn here;
@@ -11,7 +11,7 @@
  * kept separate so the live page is untouched until the switch.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ListTree, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import useLepTaskEngine from '../../hooks/useLepTaskEngine';
@@ -336,6 +336,19 @@ export default function LEPNextPage() {
               <button type="button" className="ln-btn ln-btn--quiet" onClick={reload}>
                 Retry sync
               </button>
+            </div>
+          )}
+
+          {/* As on the old page: while full payment is pending, say what it unlocks and where to pay. */}
+          {!lessonMode && awaitingFullPayment && nextTaskState && (
+            <div className="ln-notice ln-notice--warn" role="status">
+              <p>
+                You have registration access (Orientation through Day 3). Day 4 through your
+                certificate unlock after full program payment.
+              </p>
+              <Link className="ln-btn ln-btn--quiet" to="/app/support">
+                Payment support
+              </Link>
             </div>
           )}
 

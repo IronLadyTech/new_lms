@@ -387,7 +387,7 @@ export default function LoginNext() {
               )}
 
               {forgotOpen ? (
-                <form className="sl-form" onSubmit={handleForgotPassword} noValidate>
+                <form className="sl-form" onSubmit={handleForgotPassword}>
                   <p className="sl-forgot-copy">
                     We will email a secure link to reset your password.
                   </p>
@@ -431,7 +431,7 @@ export default function LoginNext() {
                   </button>
                 </form>
               ) : (
-                <form className="sl-form" onSubmit={handleSubmit} noValidate>
+                <form className="sl-form" onSubmit={handleSubmit}>
                   <div className="sl-field">
                     <label className="sl-label" htmlFor="sl-email">
                       Email
@@ -558,6 +558,10 @@ export default function LoginNext() {
                   >
                     Continue as guest
                   </button>
+                  <p className="sl-guest-note">
+                    Guest preview shows program details. You can request access from Home without an
+                    account.
+                  </p>
                 </form>
               )}
 

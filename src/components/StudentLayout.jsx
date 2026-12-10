@@ -38,7 +38,13 @@ export default function StudentLayout() {
     '/design/core-story',
     '/lep-next',
   ];
-  const isStitchPreview = STITCH_ROUTES.some((r) => location.pathname.includes(r));
+  /* Exact: '/app/lep-old' and '/app/home-old' keep the old chrome. Guests on
+     /app/home get the old Home (see HomeRoute in App.jsx). */
+  const path = location.pathname.replace(/\/+$/, '');
+  const isStitchPreview =
+    STITCH_ROUTES.some((r) => location.pathname.includes(r)) ||
+    path === '/app/lep' ||
+    (path === '/app/home' && !isGuest);
   const showAdminLink = isAdminRole(role) && !isGuest;
   const accessBlocked = isBlocked && !isAdminRole(role);
 

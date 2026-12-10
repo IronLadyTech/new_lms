@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import RouteLoader from './components/ui/RouteLoader';
@@ -8,7 +8,7 @@ import { isAdminRole, isModeratorOnly } from './utils/roles';
 
 const StudentLayout = lazy(() => import('./components/StudentLayout'));
 const AuthPage = lazy(() => import('./pages/auth/AuthPage'));
-/* Stitch login preview — /auth/login-next; live login stays /auth/login. */
+/* The live login (/auth/login); sign-up stays on AuthPage. */
 const LoginNext = lazy(() => import('./pages/auth/LoginNext'));
 const AuthActionPage = lazy(() => import('./pages/auth/AuthActionPage'));
 const Home = lazy(() => import('./pages/student/Home'));
@@ -57,14 +57,30 @@ function RoleRedirect() {
   return <Navigate to="/app/home" replace />;
 }
 
+/* An old address of a page that moved: same query (e.g. ?lesson=) and hash. */
+function MovedTo({ to }) {
+  const location = useLocation();
+  return <Navigate to={`${to}${location.search}${location.hash}`} replace />;
+}
+
+/* Guests keep the old Home (banner carousel and programme preview); everyone
+   else gets the Stitch dashboard. StudentLayout hides the old chrome on the
+   same condition. */
+function HomeRoute() {
+  const { isGuest } = useAuth();
+  return isGuest ? <Home /> : <HomeNext />;
+}
+
 export default function App() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<RoleRedirect />} />
 
-        <Route path="/auth/login" element={<AuthPage mode="login" />} />
-        <Route path="/auth/login-next" element={<LoginNext />} />
+        <Route path="/auth/login" element={<LoginNext />} />
+        <Route path="/auth/login-next" element={<MovedTo to="/auth/login" />} />
+        {/* The previous login, kept for a quick fallback. */}
+        <Route path="/auth/login-old" element={<AuthPage mode="login" />} />
         <Route path="/auth/signup" element={<AuthPage mode="signup" />} />
         <Route path="/auth/action" element={<AuthActionPage />} />
 
@@ -86,8 +102,10 @@ export default function App() {
           }
         >
           <Route index element={<Navigate to="home" replace />} />
-          <Route path="home" element={<Home />} />
-          <Route path="home-next" element={<HomeNext />} />
+          <Route path="home" element={<HomeRoute />} />
+          <Route path="home-next" element={<MovedTo to="/app/home" />} />
+          {/* The previous Home, kept for a quick fallback. */}
+          <Route path="home-old" element={<Home />} />
           {/* Same loader, schedule body. */}
           <Route path="schedule" element={<HomeNext view="schedule" />} />
           <Route path="browse" element={<HomeNext view="browse" />} />
@@ -115,9 +133,10 @@ export default function App() {
           <Route path="course/:courseId" element={<CourseDetail />} />
           <Route path="mbw" element={<MBWPage />} />
           <Route path="100bm" element={<BM100Page />} />
-          <Route path="lep" element={<LEPPage />} />
-          {/* The LEP schedule and lessons in the Home (next) design, beside the live page. */}
-          <Route path="lep-next" element={<LEPNextPage />} />
+          <Route path="lep" element={<LEPNextPage />} />
+          <Route path="lep-next" element={<MovedTo to="/app/lep" />} />
+          {/* The previous LEP page, kept for a quick fallback. */}
+          <Route path="lep-old" element={<LEPPage />} />
           <Route path="design/brand-script" element={<StitchBrandScriptPreviewPage />} />
           <Route path="design/core-story" element={<StitchCoreStoryPreviewPage />} />
         </Route>
