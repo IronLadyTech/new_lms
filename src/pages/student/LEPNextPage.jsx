@@ -51,7 +51,7 @@ const lessonSearchLabel = (ts) => getModuleLabel(ts?.task ?? ts);
 
 function Frame({ subtitle = '', children }) {
   return (
-    <StitchPage activeId="my-courses" title={LEP_UI.meta.title} subtitle={subtitle} theme="lep">
+    <StitchPage activeId="my-courses" title={LEP_UI.meta.title} subtitle={subtitle}>
       <div className="lep-next">{children}</div>
     </StitchPage>
   );

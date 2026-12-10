@@ -21,8 +21,6 @@ import StitchProfilePanel from './StitchProfilePanel';
  * @param {string} [props.subtitle] - pass '' for no subline
  * @param {() => void} [props.onLogout]
  * @param {import('react').ReactNode} props.children - the page body
- * @param {string} [props.theme] - a programme's own skin, e.g. 'lep' (teal);
- *   adds `stitch-home--<theme>` to the root for that page's stylesheet to use
  */
 export default function StitchShell({
   nav,
@@ -32,7 +30,6 @@ export default function StitchShell({
   subtitle,
   onLogout,
   children,
-  theme = '',
 }) {
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
@@ -66,7 +63,7 @@ export default function StitchShell({
   };
 
   return (
-    <div className={`stitch-home${theme ? ` stitch-home--${theme}` : ''}`}>
+    <div className="stitch-home">
       <div className="sh-shell">
         {drawerOpen && (
           <button

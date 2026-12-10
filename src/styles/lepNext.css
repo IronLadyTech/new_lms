@@ -9,8 +9,8 @@
  * Display headings over Manrope. The layout follows LepMyProgramScreen.
  *
  * Three layers:
- *  1. `.stitch-home--lep` — the shared Stitch shell (sidebar, topbar) in teal,
- *     for this page only. Other Stitch pages keep their red.
+ *  1. The shared Stitch shell (sidebar, topbar) is left exactly as on every
+ *     other page; the app's palette applies inside `.lep-next` only.
  *  2. `ln-*` — the schedule, the lesson frame and the course-contents column.
  *  3. The lesson itself (BM100LessonView / BM100TaskContent and the hand-in
  *     components), restyled under `.lep-next`: the global theme tokens they
@@ -20,7 +20,7 @@
 
 /* ---------- Palette ---------- */
 
-.stitch-home.stitch-home--lep {
+.stitch-home .lep-next {
   --ln-teal: #113744;
   --ln-teal-deep: #0c2a33;
   --ln-teal-mid: #1a5c66;
@@ -57,11 +57,9 @@
   --sh-raise-shadow-hover:
     0 6px 18px rgb(237 29 36 / 0.3), 0 1px 3px rgb(150 10 15 / 0.16),
     inset 0 1px 0 rgb(255 255 255 / 0.28);
-
-  background: var(--ln-page);
 }
 
-:root[data-theme='dark'] .stitch-home.stitch-home--lep {
+:root[data-theme='dark'] .stitch-home .lep-next {
   --ln-page: #0d1c21;
   --ln-fill: #17292f;
   --ln-line: rgb(255 255 255 / 0.09);
@@ -76,68 +74,6 @@
   --sh-brand-light: #3a2326;
   --sh-border: rgb(255 255 255 / 0.09);
   --sh-border-faint: rgb(255 255 255 / 0.06);
-
-  background: var(--ln-page);
-}
-
-/* ---------- The shell in teal ---------- */
-
-.stitch-home.stitch-home--lep .sh-aside {
-  background: linear-gradient(180deg, #113744 0%, #0c2a33 100%);
-  box-shadow: 6px 0 22px rgb(12 42 51 / 0.18);
-}
-
-.stitch-home.stitch-home--lep .sh-wordmark,
-.stitch-home.stitch-home--lep .sh-caption {
-  color: #f5f2e8;
-}
-
-.stitch-home.stitch-home--lep .sh-caption {
-  opacity: 0.7;
-}
-
-/* The logo is black on transparent; on teal it reads as cream. */
-.stitch-home.stitch-home--lep .sh-brand__logo {
-  filter: invert(1) brightness(1.6);
-}
-
-.stitch-home.stitch-home--lep :is(.sh-toggle, .sh-close) {
-  color: #f5f2e8;
-  background: rgb(255 255 255 / 0.08);
-}
-
-.stitch-home.stitch-home--lep .sh-aside .sh-nav-item {
-  color: rgb(245 242 232 / 0.82);
-  min-height: 40px;
-}
-
-.stitch-home.stitch-home--lep .sh-aside .sh-nav-item:hover {
-  background: rgb(255 255 255 / 0.08);
-  color: #fff;
-}
-
-.stitch-home.stitch-home--lep .sh-aside .sh-nav-item[aria-current='page'] {
-  background: #f8d6d4;
-  color: #113744;
-  box-shadow: none;
-}
-
-.stitch-home.stitch-home--lep .sh-aside .sh-nav-item[aria-current='page'] .sh-nav-icon {
-  color: #113744;
-}
-
-.stitch-home.stitch-home--lep .sh-aside .sh-nav-item--logout {
-  color: #f8d6d4;
-}
-
-.stitch-home.stitch-home--lep .sh-avatar {
-  background: #113744;
-}
-
-.stitch-home.stitch-home--lep .sh-topbar :is(h1, .sh-title, .sh-topbar__title) {
-  font-family: var(--ln-display);
-  font-weight: 600;
-  color: var(--sh-ink);
 }
 
 /* ---------- Page tokens for the old components ---------- */
