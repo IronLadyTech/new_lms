@@ -51,7 +51,7 @@ const lessonSearchLabel = (ts) => getModuleLabel(ts?.task ?? ts);
 
 function Frame({ subtitle = '', children }) {
   return (
-    <StitchPage activeId="my-courses" title={LEP_UI.meta.title} subtitle={subtitle}>
+    <StitchPage activeId="my-courses" title={LEP_UI.meta.title} subtitle={subtitle} theme="lep">
       <div className="lep-next">{children}</div>
     </StitchPage>
   );
@@ -64,7 +64,6 @@ export default function LEPNextPage() {
   const { recordings } = useBatchRecordings();
 
   const [expandedSectionId, setExpandedSectionId] = useState(null);
-  const [archiveOpen, setArchiveOpen] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [successBanner, setSuccessBanner] = useState('');
@@ -388,6 +387,7 @@ export default function LEPNextPage() {
                     lessonContext={lessonContext ? { ...lessonContext, onBack: closeLesson } : null}
                     prevLessonTitle={prevLessonTitle}
                     assignmentGuidance
+                    tabbed
                     playerControls={{
                       expanded: !showRail,
                       onToggleExpand: railDrawer
@@ -458,8 +458,6 @@ export default function LEPNextPage() {
               awaitingFullPayment={awaitingFullPayment}
               lessonsDone={lessonsDone}
               submissionCount={submissionCount}
-              archiveOpen={archiveOpen}
-              onToggleArchive={() => setArchiveOpen((o) => !o)}
               recordings={recordings}
               onOpenSearch={openSearch}
               firstTime={completedCount === 0}

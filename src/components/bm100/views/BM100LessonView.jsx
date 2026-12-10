@@ -27,6 +27,7 @@ export default function BM100LessonView({
   lockedNext = null,
   lessonContext = null,
   prevLessonTitle = '',
+  tabbed = false,
 }) {
   const taskComplete = activeState?.isComplete;
 
@@ -53,6 +54,7 @@ export default function BM100LessonView({
         playerControls={playerControls}
         assignmentGuidance={assignmentGuidance}
         lessonContext={lessonContext}
+        tabbed={tabbed}
         onWatchProgress={onWatchProgress}
         onWatchComplete={onWatchComplete}
         onSubmit={onSubmit}

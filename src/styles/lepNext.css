@@ -1,71 +1,184 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700&display=swap');
 
 /*
- * LEP in the Home (next) design — /app/lep-next.
+ * LEP in the learner app's own look — /app/lep-next.
  *
- * Two parts:
- *  1. The schedule, the lesson frame and the course-contents column (ln-*),
- *     drawn in the learner app's own brand (constants/guestTheme.js in the
- *     mobile app): deep teal for ink and progress, red only for the one action
- *     to take, pink for accents, Playfair Display headings over Manrope.
- *  2. The lesson itself is the shared BM100LessonView / BM100TaskContent and the
- *     submission components. Rather than fork them, `.lep-next` re-points the
- *     global theme tokens they read at the Stitch ones, then corrects the few
- *     places where they hard-code a look. Nothing here reaches 100BM, MBW or the
- *     live /app/lep, none of which render inside `.lep-next`.
+ * The palette and type are the mobile app's (G in constants/guestTheme.js,
+ * IL_FONTS in constants/ironLadyBrand.js): deep teal for ink, structure and
+ * progress; red only for the one thing to do now; pink for accents; Playfair
+ * Display headings over Manrope. The layout follows LepMyProgramScreen.
+ *
+ * Three layers:
+ *  1. `.stitch-home--lep` — the shared Stitch shell (sidebar, topbar) in teal,
+ *     for this page only. Other Stitch pages keep their red.
+ *  2. `ln-*` — the schedule, the lesson frame and the course-contents column.
+ *  3. The lesson itself (BM100LessonView / BM100TaskContent and the hand-in
+ *     components), restyled under `.lep-next`: the global theme tokens they
+ *     read are re-pointed at the app's, then the few hard-coded looks fixed.
+ *     Nothing here reaches 100BM, MBW or the live /app/lep.
  */
 
-.stitch-home .lep-next {
-  /* The app's palette (G in constants/guestTheme.js). */
+/* ---------- Palette ---------- */
+
+.stitch-home.stitch-home--lep {
+  --ln-teal: #113744;
+  --ln-teal-deep: #0c2a33;
+  --ln-teal-mid: #1a5c66;
+  --ln-teal-light: #3d8f9a;
+  --ln-red: #ed1d24;
+  --ln-pink: #f8d6d4;
+  --ln-page: #f5f2e8;
+  --ln-fill: #f2efe2;
+  --ln-line: #eae8dc;
+  --ln-dash: #d5d1c3;
+  --ln-body: #4a463d;
+  --ln-meta: #5a574f;
+  --ln-display: 'Playfair Display', Georgia, serif;
+
+  /* The Stitch tokens, pointed at the app's. */
   --sh-ink: #113744;
   --sh-muted: #5a574f;
   --sh-bg: #f5f2e8;
+  --sh-cream: #f5f2e8;
   --sh-beige: #f2efe2;
   --sh-brand: #ed1d24;
+  --sh-brand-btn: #ed1d24;
+  --sh-brand-deep: #c4161c;
   --sh-brand-light: #f8d6d4;
+  --sh-border: #eae8dc;
+  --sh-border-faint: #eae8dc;
   --sh-font: 'Manrope', system-ui, sans-serif;
-  --ln-display: 'Playfair Display', Georgia, serif;
-  --ln-accent: #113744;
-  --ln-accent-ink: #1a5c66;
-  --ln-accent-soft: color-mix(in srgb, #3d8f9a 16%, var(--sh-surface));
-  --ln-pink: #f8d6d4;
-  --ln-line: color-mix(in srgb, var(--sh-ink) 10%, transparent);
-  --ln-line-strong: color-mix(in srgb, var(--sh-ink) 18%, transparent);
+  --sh-shadow-sm: 0 1px 2px rgb(17 55 68 / 0.04), 0 6px 18px rgb(17 55 68 / 0.05);
+  --sh-shadow-md: 0 2px 4px rgb(17 55 68 / 0.05), 0 14px 34px rgb(17 55 68 / 0.1);
+  --sh-raise-bg: linear-gradient(180deg, #ff4a4f 0%, #ed1d24 55%, #c4161c 100%);
+  --sh-raise-shadow:
+    0 4px 14px rgb(237 29 36 / 0.26), 0 1px 2px rgb(150 10 15 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+  --sh-raise-shadow-hover:
+    0 6px 18px rgb(237 29 36 / 0.3), 0 1px 3px rgb(150 10 15 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.28);
 
-  /* The old components' tokens, pointed at the Stitch ones. */
+  background: var(--ln-page);
+}
+
+:root[data-theme='dark'] .stitch-home.stitch-home--lep {
+  --ln-page: #0d1c21;
+  --ln-fill: #17292f;
+  --ln-line: rgb(255 255 255 / 0.09);
+  --ln-dash: rgb(255 255 255 / 0.18);
+  --ln-body: #c9d3d5;
+  --ln-meta: #9fb0b4;
+  --sh-ink: #eef3f3;
+  --sh-muted: #9fb0b4;
+  --sh-bg: #0d1c21;
+  --sh-beige: #17292f;
+  --sh-surface: #132429;
+  --sh-brand-light: #3a2326;
+  --sh-border: rgb(255 255 255 / 0.09);
+  --sh-border-faint: rgb(255 255 255 / 0.06);
+
+  background: var(--ln-page);
+}
+
+/* ---------- The shell in teal ---------- */
+
+.stitch-home.stitch-home--lep .sh-aside {
+  background: linear-gradient(180deg, #113744 0%, #0c2a33 100%);
+  box-shadow: 6px 0 22px rgb(12 42 51 / 0.18);
+}
+
+.stitch-home.stitch-home--lep .sh-wordmark,
+.stitch-home.stitch-home--lep .sh-caption {
+  color: #f5f2e8;
+}
+
+.stitch-home.stitch-home--lep .sh-caption {
+  opacity: 0.7;
+}
+
+/* The logo is black on transparent; on teal it reads as cream. */
+.stitch-home.stitch-home--lep .sh-brand__logo {
+  filter: invert(1) brightness(1.6);
+}
+
+.stitch-home.stitch-home--lep :is(.sh-toggle, .sh-close) {
+  color: #f5f2e8;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.stitch-home.stitch-home--lep .sh-aside .sh-nav-item {
+  color: rgb(245 242 232 / 0.82);
+  min-height: 40px;
+}
+
+.stitch-home.stitch-home--lep .sh-aside .sh-nav-item:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+}
+
+.stitch-home.stitch-home--lep .sh-aside .sh-nav-item[aria-current='page'] {
+  background: #f8d6d4;
+  color: #113744;
+  box-shadow: none;
+}
+
+.stitch-home.stitch-home--lep .sh-aside .sh-nav-item[aria-current='page'] .sh-nav-icon {
+  color: #113744;
+}
+
+.stitch-home.stitch-home--lep .sh-aside .sh-nav-item--logout {
+  color: #f8d6d4;
+}
+
+.stitch-home.stitch-home--lep .sh-avatar {
+  background: #113744;
+}
+
+.stitch-home.stitch-home--lep .sh-topbar :is(h1, .sh-title, .sh-topbar__title) {
+  font-family: var(--ln-display);
+  font-weight: 600;
+  color: var(--sh-ink);
+}
+
+/* ---------- Page tokens for the old components ---------- */
+
+.stitch-home .lep-next {
   --bg: var(--sh-bg);
   --surface: var(--sh-surface);
-  --surface-2: var(--sh-beige);
-  --border: var(--ln-line-strong);
-  --border-strong: color-mix(in srgb, var(--sh-ink) 32%, transparent);
+  --surface-2: var(--ln-fill);
+  --border: var(--ln-line);
+  --border-strong: var(--ln-dash);
   --text: var(--sh-ink);
-  --muted: var(--sh-muted);
+  --muted: var(--ln-meta);
   --font: var(--sh-font);
   --font-body: var(--sh-font);
   --font-heading: var(--sh-font);
   --input-bg: var(--sh-surface);
-  --radius: var(--sh-radius-sm);
-  --radius-md: var(--sh-radius-sm);
-  --radius-lg: var(--sh-radius);
+  --radius: 14px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --shadow-sm: var(--sh-shadow-sm);
   --shadow-md: var(--sh-shadow-md);
-  --shadow-lg: var(--sh-shadow-lg);
+  /* Accents that were red in the old LMS: teal here. Red stays for actions. */
+  --primary: var(--ln-teal);
+  --primary-hover: var(--ln-teal-mid);
+  --primary-text: var(--ln-teal-mid);
+  --primary-subtle: color-mix(in srgb, var(--ln-teal-light) 14%, transparent);
+  --primary-muted: color-mix(in srgb, var(--ln-teal-light) 20%, transparent);
+  --primary-soft-bg: color-mix(in srgb, var(--ln-teal-light) 8%, transparent);
+  --primary-ring: color-mix(in srgb, var(--ln-teal-light) 45%, transparent);
+  --primary-cta-bg: var(--ln-red);
 
   display: block;
   min-width: 0;
   font-family: var(--sh-font);
+  font-size: 15px;
   color: var(--sh-ink);
 }
 
 :root[data-theme='dark'] .stitch-home .lep-next {
-  --sh-ink: #f2efe6;
-  --sh-muted: #a9a29c;
-  --sh-bg: #131215;
-  --sh-beige: #201f24;
-  --sh-brand-light: #3a2326;
-  --ln-accent: #3d8f9a;
-  --ln-accent-ink: #9fd3da;
-  --ln-accent-soft: color-mix(in srgb, #3d8f9a 22%, var(--sh-surface));
+  --ln-teal: #3d8f9a;
+  --primary-text: #9fd3da;
 }
 
 .stitch-home .lep-next .ln-top {
@@ -76,29 +189,24 @@
 
 .stitch-home .lep-next .ln-card {
   background: var(--sh-surface);
-  border: 1px solid var(--sh-border);
-  border-radius: var(--sh-radius);
-  box-shadow: var(--sh-shadow-sm);
-  padding: 20px;
+  border: 1px solid var(--ln-line);
+  border-radius: 18px;
+  padding: 18px;
   min-width: 0;
-}
-
-.stitch-home .lep-next .ln-card__head {
-  margin-bottom: 14px;
 }
 
 .stitch-home .lep-next .ln-card__title {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-family: var(--ln-display);
+  font-size: 1.25rem;
+  font-weight: 600;
   color: var(--sh-ink);
 }
 
 .stitch-home .lep-next .ln-card__sub {
   margin: 4px 0 0;
-  font-size: 0.875rem;
-  color: var(--sh-muted);
+  font-size: 0.8125rem;
+  color: var(--ln-meta);
 }
 
 .stitch-home .lep-next .ln-btn {
@@ -107,18 +215,17 @@
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 20px;
+  padding: 0 22px;
   border: none;
   border-radius: 999px;
   font: inherit;
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   cursor: pointer;
   transition:
     transform 0.12s ease,
-    box-shadow 0.15s ease,
-    background 0.15s ease;
+    box-shadow 0.15s ease;
 }
 
 .stitch-home .lep-next .ln-btn--primary {
@@ -133,22 +240,24 @@
 
 .stitch-home .lep-next .ln-btn--primary:active {
   transform: translateY(1px);
-  box-shadow: var(--sh-raise-shadow-press);
 }
 
 .stitch-home .lep-next .ln-btn--quiet {
   background: var(--sh-surface);
   color: var(--sh-ink);
-  border: 1px solid var(--ln-line-strong);
+  border: 1px solid var(--ln-line);
   padding: 0 16px;
+  font-weight: 600;
 }
 
 .stitch-home .lep-next .ln-btn--quiet:hover {
-  background: var(--sh-beige);
+  background: var(--ln-fill);
 }
 
-.stitch-home .lep-next :is(.ln-btn, .ln-back, .ln-row, .ln-sec__head, .ln-search, .ln-icon-btn, .ln-subs__toggle):focus-visible {
-  outline: 2px solid var(--sh-brand);
+.stitch-home
+  .lep-next
+  :is(.ln-btn, .ln-back, .ln-row, .ln-sec__head, .ln-search, .ln-icon-btn, .ln-tab, .ln-mini):focus-visible {
+  outline: 2px solid var(--ln-teal-light);
   outline-offset: 2px;
 }
 
@@ -160,12 +269,12 @@
   border: none;
   border-radius: 999px;
   background: transparent;
-  color: var(--sh-muted);
+  color: var(--ln-meta);
   cursor: pointer;
 }
 
 .stitch-home .lep-next .ln-icon-btn:hover {
-  background: var(--sh-beige);
+  background: var(--ln-fill);
   color: var(--sh-ink);
 }
 
@@ -177,155 +286,306 @@
   gap: 12px;
   margin-bottom: 16px;
   padding: 12px 16px;
-  border-radius: var(--sh-radius-sm);
+  border-radius: 14px;
   font-size: 0.875rem;
+  background: var(--ln-pink);
+  color: #113744;
 }
 
 .stitch-home .lep-next .ln-notice p {
   margin: 0;
 }
 
-.stitch-home .lep-next .ln-notice--warn {
-  background: var(--ln-accent-soft);
-  border: 1px solid color-mix(in srgb, var(--ln-accent) 45%, transparent);
-  color: var(--sh-ink);
-}
+/* ---------- Schedule layout ---------- */
 
-/* ---------- Schedule: where you are ---------- */
-
-.stitch-home .lep-next .ln-hero {
+.stitch-home .lep-next .ln-schedule {
   display: grid;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 20px;
+  align-items: start;
 }
 
-@media (min-width: 900px) {
-  .stitch-home .lep-next .ln-hero {
-    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+@media (min-width: 1100px) {
+  .stitch-home .lep-next .ln-schedule {
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 360px);
+    gap: 28px;
+  }
+
+  .stitch-home .lep-next .ln-side {
+    position: sticky;
+    top: 16px;
   }
 }
 
-.stitch-home .lep-next .ln-next {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 24px;
-  border-radius: var(--sh-radius-lg);
-  background: var(--sh-ink);
-  color: #fff;
-  box-shadow: var(--sh-shadow-md);
-  overflow: hidden;
+/* On narrow screens the progress card leads, as in the app. */
+@media (max-width: 1099px) {
+  .stitch-home .lep-next .ln-side {
+    order: -1;
+  }
+
+  .stitch-home .lep-next .ln-side > :not(.ln-hero) {
+    display: none;
+  }
 }
 
-/* A pink band down the card's edge, as the app marks its hero cards. */
-.stitch-home .lep-next .ln-next::before {
+.stitch-home .lep-next .ln-main {
+  min-width: 0;
+}
+
+.stitch-home .lep-next .ln-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Underline tabs, as the app's Journey / Sessions / Cohort. */
+.stitch-home .lep-next .ln-tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--ln-line);
+  overflow-x: auto;
+}
+
+.stitch-home .lep-next .ln-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--ln-meta);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stitch-home .lep-next .ln-tab.is-on {
+  color: var(--sh-ink);
+  border-bottom-color: var(--ln-red);
+}
+
+.stitch-home .lep-next .ln-tab__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--ln-fill);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.stitch-home .lep-next .ln-head {
+  margin-bottom: 14px;
+}
+
+.stitch-home .lep-next .ln-head__title {
+  margin: 0;
+  font-family: var(--ln-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .ln-head__sub {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: var(--ln-meta);
+}
+
+.stitch-home .lep-next .ln-panel {
+  padding: 18px;
+  background: var(--sh-surface);
+  border: 1px solid var(--ln-line);
+  border-radius: 18px;
+}
+
+.stitch-home .lep-next .ln-panel :is(.course-recordings, .card) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+
+.stitch-home .lep-next .ln-empty {
+  margin: 0;
+  color: var(--ln-meta);
+}
+
+/* ---------- The dark progress card ---------- */
+
+.stitch-home .lep-next .ln-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 22px;
+  border-radius: 24px;
+  background: #113744;
+  color: #fff;
+}
+
+.stitch-home .lep-next .ln-hero::after {
   content: '';
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 6px;
-  background: var(--ln-pink);
+  top: -60px;
+  right: -60px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.06);
+  pointer-events: none;
 }
 
-.stitch-home .lep-next .ln-next {
-  background: #113744;
-}
-
-:root[data-theme='dark'] .stitch-home .lep-next .ln-next {
-  background: #0c2a33;
-}
-
-.stitch-home .lep-next .ln-next__label {
+.stitch-home .lep-next .ln-hero__eyebrow,
+.stitch-home .lep-next .ln-hero__label {
   margin: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--ln-pink);
-}
-
-.stitch-home .lep-next .ln-next__title {
-  margin: 0;
-  max-width: 34ch;
-  font-size: clamp(1.375rem, 2.4vw, 1.75rem);
+  font-size: 0.6875rem;
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f8d6d4;
+}
+
+.stitch-home .lep-next .ln-hero__pct {
+  margin: 6px 0 12px;
+  font-family: var(--ln-display);
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.1;
   color: #fff;
 }
 
-.stitch-home .lep-next .ln-next__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 6px;
-  font-size: 0.875rem;
-  color: rgb(255 255 255 / 0.72);
-}
-
-.stitch-home .lep-next .ln-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 24px;
-  border-radius: var(--sh-radius-lg);
-  background: var(--sh-surface);
-  border: 1px solid var(--sh-border);
-  box-shadow: var(--sh-shadow-sm);
-}
-
-.stitch-home .lep-next .ln-progress__figure {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-}
-
-.stitch-home .lep-next .ln-progress__value {
-  font-size: 2.5rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.stitch-home .lep-next .ln-progress__of {
-  font-size: 0.9375rem;
-  color: var(--sh-muted);
-}
-
-.stitch-home .lep-next .ln-bar {
-  height: 8px;
+.stitch-home .lep-next .ln-hero__bar {
+  height: 5px;
   border-radius: 999px;
-  background: var(--sh-beige);
+  background: rgb(255 255 255 / 0.16);
   overflow: hidden;
 }
 
-.stitch-home .lep-next .ln-bar > i {
+.stitch-home .lep-next .ln-hero__bar > i {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--ln-accent);
+  background: var(--ln-red);
   transition: width 0.4s ease;
 }
 
-.stitch-home .lep-next .ln-progress__note {
+.stitch-home .lep-next .ln-hero__counts {
+  margin: 10px 0 0;
+  font-size: 0.8125rem;
+  color: rgb(255 255 255 / 0.7);
+}
+
+.stitch-home .lep-next .ln-hero__next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.stitch-home .lep-next .ln-hero__title {
   margin: 0;
+  font-family: var(--ln-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #fff;
+}
+
+.stitch-home .lep-next .ln-hero__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+  color: rgb(255 255 255 / 0.7);
+}
+
+/* ---------- Side lists ---------- */
+
+.stitch-home .lep-next .ln-card--attention {
+  border-color: color-mix(in srgb, var(--ln-red) 35%, var(--ln-line));
+  background: color-mix(in srgb, var(--ln-pink) 30%, var(--sh-surface));
+}
+
+.stitch-home .lep-next .ln-minis {
+  display: flex;
+  flex-direction: column;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stitch-home .lep-next .ln-minis > li + li {
+  border-top: 1px solid var(--ln-line);
+}
+
+.stitch-home .lep-next .ln-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stitch-home .lep-next .ln-mini.is-locked {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.stitch-home .lep-next .ln-mini__icon,
+.stitch-home .lep-next .ln-mini__end {
+  flex: 0 0 auto;
+  color: var(--ln-meta);
+}
+
+.stitch-home .lep-next .ln-mini__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.stitch-home .lep-next .ln-mini__title {
   font-size: 0.875rem;
-  color: var(--sh-muted);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.stitch-home .lep-next .ln-mini__meta {
+  font-size: 0.75rem;
+  color: var(--ln-meta);
+}
+
+.stitch-home .lep-next button.ln-mini:hover .ln-mini__title {
+  text-decoration: underline;
 }
 
 .stitch-home .lep-next .ln-search {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
-  margin-top: auto;
-  padding: 0 14px;
+  min-height: 46px;
+  padding: 0 16px;
   border: 1px solid var(--ln-line);
   border-radius: 999px;
-  background: var(--sh-bg);
-  color: var(--sh-muted);
+  background: var(--sh-surface);
+  color: var(--ln-meta);
   font: inherit;
   font-size: 0.875rem;
   cursor: pointer;
@@ -341,112 +601,39 @@
   font-size: 0.75rem;
   padding: 2px 8px;
   border-radius: 6px;
-  background: var(--sh-surface);
-  border: 1px solid var(--ln-line);
+  background: var(--ln-fill);
 }
 
-.stitch-home .lep-next .ln-search:hover {
-  border-color: var(--ln-line-strong);
-  color: var(--sh-ink);
-}
-
-/* ---------- Schedule: columns ---------- */
-
-.stitch-home .lep-next .ln-cols {
-  display: grid;
-  gap: 16px;
-  align-items: start;
-}
-
-@media (min-width: 1100px) {
-  .stitch-home .lep-next .ln-cols {
-    grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 340px);
-  }
-}
-
-.stitch-home .lep-next .ln-side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-.stitch-home .lep-next .ln-subs__toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.stitch-home .lep-next .ln-subs__toggle:disabled {
-  cursor: default;
-}
-
-.stitch-home .lep-next .ln-subs__toggle .ln-card__title {
-  flex: 1;
-}
-
-.stitch-home .lep-next .ln-subs__count {
-  min-width: 28px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--sh-beige);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.stitch-home .lep-next .ln-subs__chev {
-  color: var(--sh-muted);
-  transition: transform 0.2s ease;
-}
-
-.stitch-home .lep-next .ln-subs__chev.is-open {
-  transform: rotate(180deg);
-}
-
-.stitch-home .lep-next .ln-subs__body {
-  margin-top: 12px;
-}
-
-/* Recordings keep their own markup; only the frame is the card's. */
-.stitch-home .lep-next .ln-card--recordings :is(.course-recordings, .card, section) {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 0;
-  margin: 0;
-}
-
-/* ---------- The journey (sections and lessons) ---------- */
+/* ---------- Journey: phase cards ---------- */
 
 .stitch-home .lep-next .ln-journey {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .stitch-home .lep-next .ln-sec {
-  border: 1px solid var(--ln-line);
-  border-radius: var(--sh-radius-sm);
   background: var(--sh-surface);
+  border: 1px solid var(--ln-line);
+  border-radius: 18px;
   overflow: hidden;
 }
 
-.stitch-home .lep-next .ln-sec.is-current {
-  border-color: color-mix(in srgb, var(--ln-accent) 60%, transparent);
+.stitch-home .lep-next .ln-sec.is-open:not(.is-locked) {
+  border: 1.5px solid var(--ln-teal);
+  border-radius: 22px;
+}
+
+.stitch-home .lep-next .ln-sec.is-locked {
+  border: 1.5px dashed var(--ln-dash);
+  background: color-mix(in srgb, var(--sh-surface) 45%, transparent);
+}
+
+.stitch-home .lep-next .ln-sec.is-locked .ln-sec__head {
+  opacity: 0.75;
 }
 
 .stitch-home .lep-next .ln-sec__head {
@@ -455,7 +642,7 @@
   gap: 14px;
   width: 100%;
   min-height: 64px;
-  padding: 12px 16px;
+  padding: 14px 16px;
   border: none;
   background: none;
   color: inherit;
@@ -464,90 +651,85 @@
   cursor: pointer;
 }
 
-.stitch-home .lep-next .ln-sec__head:hover {
-  background: color-mix(in srgb, var(--sh-beige) 50%, transparent);
+.stitch-home .lep-next .ln-sec.is-open:not(.is-locked) .ln-sec__head {
+  padding: 18px 18px 10px;
 }
 
-.stitch-home .lep-next .ln-sec__mark {
+.stitch-home .lep-next .ln-dot {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.stitch-home .lep-next .ln-sec__mark.is-done {
-  background: var(--ln-accent);
-  color: #fff;
-}
-
-.stitch-home .lep-next .ln-sec__mark.is-locked {
-  background: var(--sh-beige);
-  color: var(--sh-muted);
-}
-
-/* Open section: a gold ring filled to the share of lessons done. */
-.stitch-home .lep-next .ln-sec__mark.is-open {
-  background: conic-gradient(var(--ln-accent) var(--pct), var(--sh-beige) 0);
-  color: var(--sh-ink);
-}
-
-.stitch-home .lep-next .ln-sec__mark.is-open > span {
-  display: grid;
-  place-items: center;
   width: 28px;
   height: 28px;
   border-radius: 999px;
-  background: var(--sh-surface);
+  background: var(--ln-fill);
+  color: #c8c4b6;
+}
+
+.stitch-home .lep-next .ln-dot.is-done,
+.stitch-home .lep-next .ln-dot.is-current {
+  background: var(--ln-teal);
+  color: #fff;
+}
+
+.stitch-home .lep-next .ln-dot.is-current {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ln-teal-light) 22%, transparent);
+}
+
+.stitch-home .lep-next .ln-dot.is-locked {
+  background: transparent;
+  color: #b8b4a6;
 }
 
 .stitch-home .lep-next .ln-sec__text {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   flex: 1;
   min-width: 0;
 }
 
-.stitch-home .lep-next .ln-sec__eyebrow {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ln-accent-ink);
-}
-
-:root[data-theme='dark'] .stitch-home .lep-next .ln-sec__eyebrow {
-  color: var(--ln-accent);
+.stitch-home .lep-next .ln-sec__status {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ln-red);
 }
 
 .stitch-home .lep-next .ln-sec__name {
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .ln-sec.is-open:not(.is-locked) .ln-sec__name {
+  font-family: var(--ln-display);
+  font-size: 1.375rem;
+  line-height: 1.25;
 }
 
 .stitch-home .lep-next .ln-sec__sub {
-  font-size: 0.8125rem;
-  color: var(--sh-muted);
+  font-size: 0.75rem;
+  color: var(--ln-meta);
 }
 
-.stitch-home .lep-next .ln-sec.is-locked .ln-sec__name {
-  color: var(--sh-muted);
+.stitch-home .lep-next .ln-sec.is-locked :is(.ln-sec__name, .ln-sec__sub) {
+  color: #8a8678;
 }
 
 .stitch-home .lep-next .ln-sec__count {
   flex: 0 0 auto;
   font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--sh-muted);
+  font-weight: 600;
+  color: var(--ln-meta);
   font-variant-numeric: tabular-nums;
 }
 
 .stitch-home .lep-next .ln-sec__chev {
   flex: 0 0 auto;
-  color: var(--sh-muted);
+  color: var(--ln-meta);
   transition: transform 0.2s ease;
 }
 
@@ -556,20 +738,20 @@
 }
 
 .stitch-home .lep-next .ln-sec__body {
-  padding: 0 8px 8px;
+  padding: 0 18px 10px;
 }
 
 .stitch-home .lep-next .ln-sec__lock {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
-  margin: 0 8px 8px;
+  gap: 6px 12px;
+  margin: 0 0 10px;
   padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--sh-bg);
-  font-size: 0.875rem;
-  color: var(--sh-muted);
+  border-radius: 12px;
+  background: var(--ln-fill);
+  font-size: 0.8125rem;
+  color: var(--ln-body);
 }
 
 .stitch-home .lep-next .ln-sec__lock p {
@@ -579,23 +761,26 @@
 }
 
 .stitch-home .lep-next .ln-sec__lock-cta {
-  font-weight: 600;
-  color: var(--primary-text);
+  font-weight: 700;
+  color: var(--ln-teal-mid);
 }
 
 .stitch-home .lep-next .ln-sec__empty {
-  margin: 0 8px 8px;
+  margin: 0 0 10px;
   font-size: 0.875rem;
-  color: var(--sh-muted);
+  color: var(--ln-meta);
 }
 
+/* ---------- Journey: lesson rows ---------- */
+
 .stitch-home .lep-next .ln-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.stitch-home .lep-next .ln-rows > li + li {
+  border-top: 1px solid var(--ln-line);
 }
 
 .stitch-home .lep-next .ln-row {
@@ -604,10 +789,9 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 56px;
-  padding: 8px 10px;
+  min-height: 60px;
+  padding: 12px 4px;
   border: none;
-  border-radius: 10px;
   background: none;
   color: inherit;
   font: inherit;
@@ -618,58 +802,18 @@
   cursor: pointer;
 }
 
-.stitch-home .lep-next button.ln-row:hover {
-  background: var(--sh-bg);
-}
-
-.stitch-home .lep-next .ln-row.is-current {
-  background: color-mix(in srgb, var(--sh-brand) 6%, var(--sh-surface));
-}
-
-.stitch-home .lep-next .ln-row.is-active {
-  background: var(--sh-brand-light);
-}
-
-.stitch-home .lep-next .ln-row.is-active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--sh-brand);
+.stitch-home .lep-next button.ln-row:hover .ln-row__title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .stitch-home .lep-next .ln-row__icon {
-  display: grid;
-  place-items: center;
   flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--sh-beige);
-  color: var(--sh-ink);
+  color: var(--ln-meta);
 }
 
-.stitch-home .lep-next .ln-row__icon--done {
-  background: var(--ln-accent-soft);
-  color: var(--ln-accent-ink);
-}
-
-:root[data-theme='dark'] .stitch-home .lep-next .ln-row__icon--done {
-  color: var(--ln-accent);
-}
-
-.stitch-home .lep-next .ln-row__icon--current {
-  background: var(--sh-brand);
-  color: #fff;
-}
-
-.stitch-home .lep-next .ln-row__icon--locked {
-  background: transparent;
-  border: 1px dashed var(--ln-line-strong);
-  color: var(--sh-muted);
+.stitch-home .lep-next .ln-row.is-next .ln-row__icon {
+  color: var(--ln-red);
 }
 
 .stitch-home .lep-next .ln-row__text {
@@ -682,103 +826,106 @@
 
 .stitch-home .lep-next .ln-row__title {
   font-size: 0.9375rem;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.35;
-}
-
-.stitch-home .lep-next .ln-row.is-locked .ln-row__title {
-  color: var(--sh-muted);
+  color: var(--sh-ink);
 }
 
 .stitch-home .lep-next .ln-row__meta {
-  font-size: 0.8125rem;
-  color: var(--sh-muted);
+  font-size: 0.75rem;
+  color: var(--ln-meta);
 }
 
-.stitch-home .lep-next .ln-row__alert {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--primary-text);
+.stitch-home .lep-next .ln-row.is-locked {
+  opacity: 0.6;
+}
+
+.stitch-home .lep-next .ln-row__end-lock {
+  flex: 0 0 auto;
+  color: #b8b4a6;
 }
 
 .stitch-home .lep-next .ln-row__chev {
   flex: 0 0 auto;
-  color: var(--sh-muted);
+  color: var(--ln-meta);
+}
+
+.stitch-home .lep-next .ln-row__done {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  color: var(--ln-teal);
 }
 
 .stitch-home .lep-next .ln-chip {
   flex: 0 0 auto;
-  padding: 3px 10px;
+  padding: 6px 12px;
   border-radius: 999px;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
-  background: var(--sh-beige);
-  color: var(--sh-ink);
 }
 
-.stitch-home .lep-next .ln-chip--next {
-  background: var(--sh-brand);
+.stitch-home .lep-next .ln-chip--go {
+  background: var(--ln-red);
   color: #fff;
 }
 
-.stitch-home .lep-next .ln-chip--done {
-  background: var(--ln-accent-soft);
-  color: var(--ln-accent-ink);
+.stitch-home .lep-next .ln-chip--review {
+  padding: 4px 10px;
+  border: 1px solid var(--ln-line);
+  background: var(--ln-fill);
+  color: var(--ln-teal-mid);
+  font-weight: 600;
 }
 
-:root[data-theme='dark'] .stitch-home .lep-next .ln-chip--done {
-  color: var(--ln-accent);
+.stitch-home .lep-next .ln-chip--changes {
+  background: var(--ln-pink);
+  color: #b3141a;
 }
 
-.stitch-home .lep-next :is(.ln-chip--improvement, .ln-chip--rejected) {
-  background: color-mix(in srgb, var(--sh-brand) 12%, var(--sh-surface));
-  color: var(--primary-text);
-}
-
-/* Compact, beside a lesson: tighter rows, no chevrons, the chip only for "Up next". */
+/* Compact, beside a lesson. */
 .stitch-home .lep-next .ln-journey--compact {
-  gap: 6px;
+  gap: 8px;
 }
 
-.stitch-home .lep-next .ln-journey--compact .ln-sec__head {
-  min-height: 56px;
-  padding: 10px 12px;
+.stitch-home .lep-next .ln-journey--compact .ln-sec__head,
+.stitch-home .lep-next .ln-journey--compact .ln-sec.is-open:not(.is-locked) .ln-sec__head {
+  min-height: 52px;
+  padding: 12px;
   gap: 10px;
 }
 
-.stitch-home .lep-next .ln-journey--compact .ln-sec__mark {
-  width: 30px;
-  height: 30px;
-  font-size: 0.8125rem;
+.stitch-home .lep-next .ln-journey--compact .ln-sec.is-open:not(.is-locked) .ln-sec__name {
+  font-size: 1.125rem;
 }
 
-.stitch-home .lep-next .ln-journey--compact .ln-sec__mark.is-open > span {
-  width: 23px;
-  height: 23px;
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-sec__name {
-  font-size: 0.9375rem;
+.stitch-home .lep-next .ln-journey--compact .ln-sec__body {
+  padding: 0 12px 6px;
 }
 
 .stitch-home .lep-next .ln-journey--compact .ln-row {
-  min-height: 48px;
+  min-height: 50px;
+  padding: 9px 4px;
   gap: 10px;
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-row__icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
 }
 
 .stitch-home .lep-next .ln-journey--compact .ln-row__title {
   font-size: 0.875rem;
 }
 
-.stitch-home .lep-next .ln-journey--compact .ln-chip:not(.ln-chip--next) {
-  display: none;
+.stitch-home .lep-next .ln-journey--compact .ln-row.is-active {
+  margin: 0 -8px;
+  padding-left: 12px;
+  padding-right: 12px;
+  width: calc(100% + 16px);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ln-teal-light) 12%, var(--sh-surface));
+}
+
+.stitch-home .lep-next .ln-journey--compact .ln-row.is-active .ln-row__title {
+  color: var(--ln-teal);
 }
 
 /* ---------- Lesson frame ---------- */
@@ -804,6 +951,7 @@
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -811,14 +959,18 @@
   background: var(--sh-surface);
 }
 
+.stitch-home .lep-next .ln-lesson__outline {
+  white-space: nowrap;
+}
+
 .stitch-home .lep-next .ln-lesson__grid {
   display: grid;
-  gap: 16px;
+  gap: 20px;
   align-items: start;
 }
 
 .stitch-home .lep-next .ln-lesson.has-rail .ln-lesson__grid {
-  grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 340px);
+  grid-template-columns: minmax(0, 1fr) clamp(290px, 26vw, 340px);
 }
 
 .stitch-home .lep-next .ln-lesson__main {
@@ -833,9 +985,8 @@
   overscroll-behavior: contain;
   padding: 16px;
   background: var(--sh-surface);
-  border: 1px solid var(--sh-border);
-  border-radius: var(--sh-radius);
-  box-shadow: var(--sh-shadow-sm);
+  border: 1px solid var(--ln-line);
+  border-radius: 20px;
 }
 
 .stitch-home .lep-next .ln-rail__head {
@@ -848,17 +999,17 @@
 
 .stitch-home .lep-next .ln-rail__title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
+  font-family: var(--ln-display);
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .stitch-home .lep-next .ln-rail__sub {
   margin: 2px 0 0;
   font-size: 0.8125rem;
-  color: var(--sh-muted);
+  color: var(--ln-meta);
 }
 
-/* Narrow screens: the contents slide in from the right over the lesson. */
 .stitch-home .lep-next .ln-rail.is-drawer {
   position: fixed;
   top: 0;
@@ -867,8 +1018,8 @@
   z-index: 1001;
   width: min(380px, 92vw);
   max-height: none;
-  border-radius: var(--sh-radius) 0 0 var(--sh-radius);
-  box-shadow: var(--sh-shadow-lg);
+  border-radius: 20px 0 0 20px;
+  box-shadow: var(--sh-shadow-md);
   animation: ln-drawer-in 0.22s ease-out;
 }
 
@@ -877,7 +1028,7 @@
   inset: 0;
   z-index: 1000;
   border: none;
-  background: rgb(35 31 32 / 0.36);
+  background: rgb(12 42 51 / 0.4);
   cursor: pointer;
 }
 
@@ -888,48 +1039,56 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .stitch-home .lep-next .ln-rail.is-drawer {
-    animation: none;
-  }
+/* ---------- The lesson (shared components, restyled here only) ---------- */
 
-  .stitch-home .lep-next :is(.ln-bar > i, .ln-sec__chev, .ln-subs__chev, .ln-btn) {
-    transition: none;
-  }
-}
-
-/* ---------- The lesson itself (shared components, restyled here only) ---------- */
+/*
+ * The `.mbw-task--lep` rules in index.css reach (0,4,0) with :not(), so these
+ * carry `.mbw-task.mbw-task--lep` to outrank them rather than use !important.
+ */
 
 .stitch-home .lep-next .mbw-program-lesson-card {
   background: var(--sh-surface);
-  border: 1px solid var(--sh-border);
-  border-radius: var(--sh-radius-lg);
-  box-shadow: var(--sh-shadow-sm);
-  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--ln-line);
+  border-radius: 22px;
+  box-shadow: none;
+  padding: clamp(16px, 3vw, 30px);
   min-width: 0;
 }
 
-.stitch-home .lep-next .mbw-task {
+/* One typeface inside every task: Manrope, with Playfair for headings only. */
+.stitch-home .lep-next .mbw-task,
+.stitch-home
+  .lep-next
+  .mbw-task
+  :is(p, span, li, label, td, th, input, textarea, select, button, a, small, strong, h3, h4, h5, legend, dt, dd) {
   font-family: var(--sh-font);
-  color: var(--sh-ink);
 }
 
-/* Where the lesson sits: quiet, above the title. */
+.stitch-home .lep-next .mbw-task {
+  color: var(--sh-ink);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.stitch-home .lep-next .mbw-task :is(p, li, td) {
+  color: var(--ln-body);
+}
+
 .stitch-home .lep-next .lesson-crumb {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-size: 0.8125rem;
-  color: var(--sh-muted);
+  color: var(--ln-meta);
 }
 
 .stitch-home .lep-next .lesson-crumb__link {
   padding: 0;
   border: none;
   background: none;
-  color: var(--sh-muted);
+  color: var(--ln-meta);
   font: inherit;
   cursor: pointer;
 }
@@ -940,28 +1099,27 @@
 }
 
 .stitch-home .lep-next .lesson-crumb__here {
-  color: var(--ln-accent-ink);
-  font-weight: 600;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ln-red);
 }
 
-:root[data-theme='dark'] .stitch-home .lep-next .lesson-crumb__here {
-  color: var(--ln-accent);
-}
-
-.stitch-home .lep-next .mbw-task__header--lesson {
-  margin: 0 0 20px;
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__header--lesson {
+  margin: 0 0 18px;
   padding: 0;
   border: none;
   background: none;
 }
 
-.stitch-home .lep-next .mbw-task__header--lesson h1 {
-  margin: 0 0 10px;
-  font-family: var(--sh-font);
-  font-size: clamp(1.5rem, 2.6vw, 2rem);
-  font-weight: 700;
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__header--lesson h1 {
+  margin: 0 0 12px;
+  font-family: var(--ln-display);
+  font-size: clamp(1.625rem, 2.8vw, 2.125rem);
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   color: var(--sh-ink);
 }
 
@@ -976,54 +1134,93 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: var(--sh-beige);
+  background: var(--ln-fill);
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--sh-ink);
 }
 
 .stitch-home .lep-next .mbw-status-pill {
-  padding: 4px 12px;
+  padding: 5px 12px;
   border-radius: 999px;
+  border: none;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.stitch-home .lep-next .mbw-status-pill--open {
+  background: var(--ln-pink);
+  color: #113744;
 }
 
 .stitch-home .lep-next .mbw-status-pill--done {
-  background: var(--ln-accent-soft);
-  color: var(--ln-accent-ink);
-  border-color: transparent;
+  background: #113744;
+  color: #fff;
 }
 
-/*
- * Panels inside the lesson: outlined sections on the white card, not tinted
- * cards on a card — the hand-in forms bring their own beige sections, and
- * beige on cream on white read as three greys.
- *
- * The `.mbw-task--lep` selectors in index.css reach (0,4,0) with :not(), so
- * these carry `.mbw-task.mbw-task--lep` to outrank them rather than !important.
- */
+:root[data-theme='dark'] .stitch-home .lep-next .mbw-status-pill--done {
+  background: #3d8f9a;
+}
+
+.stitch-home .lep-next :is(.mbw-status-pill--improvement, .mbw-status-pill--rejected) {
+  background: var(--ln-pink);
+  color: #b3141a;
+}
+
+/* Overview / Your work tabs: a segmented control. */
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 4px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ln-fill);
+}
+
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__tab {
+  min-height: 40px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  font-family: var(--sh-font);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ln-meta);
+}
+
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__tab.is-active {
+  background: #113744;
+  color: #fff;
+  box-shadow: none;
+}
+
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__tab::after {
+  display: none;
+}
+
+/* Panels: outlined sections on the white card. */
 .stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__panel {
   background: var(--sh-surface);
   border: 1px solid var(--ln-line);
-  border-radius: var(--sh-radius-sm);
+  border-radius: 18px;
   box-shadow: none;
-  padding: clamp(14px, 2.4vw, 20px);
+  padding: clamp(16px, 2.4vw, 22px);
 }
 
 .stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__panel .mbw-task__panel-title {
   margin: 0 0 8px;
-  font-family: var(--sh-font);
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-family: var(--ln-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0;
   text-transform: none;
   color: var(--sh-ink);
 }
 
-/* "Your submission": a heading row, not a grey band across the panel. */
 .stitch-home .lep-next .mbw-task.mbw-task--lep .lesson-work__head {
   margin: 0 0 16px;
   padding: 0 0 14px;
@@ -1033,50 +1230,68 @@
 
 .stitch-home .lep-next .mbw-task.mbw-task--lep .lesson-work__head .mbw-task__panel-title {
   margin: 0;
-  font-size: 1.25rem;
-}
-
-.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-form-template__section {
-  background: var(--sh-bg);
-  border: 1px solid var(--sh-border-faint);
-  border-radius: var(--sh-radius-sm);
-  box-shadow: none;
+  font-size: 1.375rem;
 }
 
 .stitch-home .lep-next .mbw-task__desc {
   font-size: 0.9375rem;
-  line-height: 1.6;
-  color: var(--sh-ink);
+  line-height: 1.65;
   max-width: 72ch;
 }
 
-.stitch-home .lep-next .mbw-task__tabs {
-  gap: 4px;
-  padding: 4px;
-  border: none;
-  border-radius: 999px;
-  background: var(--sh-beige);
+/* Forms and worksheets. */
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-form-template__section {
+  background: var(--ln-page);
+  border: 1px solid var(--ln-line);
+  border-radius: 16px;
+  box-shadow: none;
 }
 
-.stitch-home .lep-next .mbw-task__tab {
-  min-height: 40px;
-  border: none;
-  border-radius: 999px;
-  font-family: var(--sh-font);
-  font-weight: 600;
-  color: var(--sh-muted);
-}
-
-.stitch-home .lep-next .mbw-task__tab.is-active {
-  background: var(--sh-surface);
+.stitch-home .lep-next .mbw-task :is(.mbw-form-template__section-title, h3) {
+  font-weight: 700;
   color: var(--sh-ink);
-  box-shadow: var(--sh-shadow-sm);
 }
 
-/* Video and reading: the media gets the card's rounding. */
-.stitch-home .lep-next :is(.lesson-video, .lesson-document-stage, video) {
-  border-radius: var(--sh-radius-sm);
+/* Worksheet tables: teal headers, as the app's dark cards, not red. */
+.stitch-home .lep-next .mbw-task :is(.mbw-errc__table thead th, .mbw-errc__table tfoot th, .mbw-errc__th-tasks) {
+  background: #113744;
+  color: #fff;
+  border-color: rgb(255 255 255 / 0.14);
+  font-weight: 700;
+}
+
+.stitch-home .lep-next .mbw-task .mbw-errc__table :is(td, tbody th) {
+  border-color: var(--ln-line);
+}
+
+/* Reading and video: rounded, and a reading no taller than the screen. */
+.stitch-home .lep-next :is(.lesson-video, .lesson-document-stage) {
+  border-radius: 18px;
   overflow: hidden;
+  border-color: var(--ln-line);
+}
+
+.stitch-home .lep-next .lesson-document__pages {
+  max-height: min(62vh, 640px);
+}
+
+.stitch-home .lep-next .lesson-video__head {
+  background: var(--sh-surface);
+}
+
+.stitch-home .lep-next .lesson-video__title {
+  font-weight: 700;
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next :is(.lesson-document__open, .lesson-player-bar__open) {
+  color: var(--ln-teal-mid);
+  font-weight: 700;
+}
+
+.stitch-home .lep-next .lesson-player-bar__btn--expand {
+  background: var(--ln-fill);
+  color: var(--ln-teal);
 }
 
 /* Controls in every hand-in: one button language. */
@@ -1084,7 +1299,7 @@
   min-height: 44px;
   border-radius: 999px;
   font-family: var(--sh-font);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0;
 }
 
@@ -1099,37 +1314,72 @@
   box-shadow: var(--sh-raise-shadow-hover);
 }
 
-.stitch-home .lep-next .btn-primary:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: var(--sh-raise-shadow-press);
+.stitch-home .lep-next .btn-primary:disabled {
+  background: color-mix(in srgb, var(--ln-red) 35%, var(--sh-surface));
+  box-shadow: none;
+  opacity: 1;
 }
 
 .stitch-home .lep-next .btn-outline {
   background: var(--sh-surface);
-  border: 1px solid var(--ln-line-strong);
+  border: 1px solid var(--ln-dash);
   color: var(--sh-ink);
 }
 
 .stitch-home .lep-next .btn-outline:hover:not(:disabled) {
-  background: var(--sh-beige);
-  border-color: var(--ln-line-strong);
+  background: var(--ln-fill);
+  border-color: var(--ln-dash);
 }
 
-.stitch-home .lep-next :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea, select) {
-  border-radius: 10px;
-  font-family: var(--sh-font);
+.stitch-home
+  .lep-next
+  :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea, select) {
+  border-radius: 12px;
+  border-color: var(--ln-dash);
+  background: var(--sh-surface);
+  color: var(--sh-ink);
 }
 
 .stitch-home .lep-next :is(input, textarea, select):focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sh-brand) 55%, transparent);
+  outline: 2px solid var(--ln-teal-light);
   outline-offset: 1px;
 }
 
-.stitch-home .lep-next .alert {
-  border-radius: var(--sh-radius-sm);
+.stitch-home .lep-next :is(input[type='checkbox'], input[type='radio']) {
+  accent-color: #113744;
 }
 
-/* Footer: previous and next lessons as two quiet cards. */
+.stitch-home .lep-next input[type='file'] {
+  font-size: 0.875rem;
+  color: var(--ln-meta);
+}
+
+.stitch-home .lep-next input[type='file']::file-selector-button {
+  min-height: 40px;
+  margin-right: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--ln-dash);
+  border-radius: 999px;
+  background: var(--sh-surface);
+  color: var(--sh-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stitch-home .lep-next .alert {
+  border-radius: 14px;
+}
+
+/* The sticky Submit row: frosted white over the form. */
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-submission__actions {
+  background: color-mix(in srgb, var(--sh-surface) 90%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--ln-line);
+}
+
+/* Footer: previous and next lessons. */
 .stitch-home .lep-next .mbw-lesson-nav {
   margin-top: 24px;
   padding-top: 20px;
@@ -1147,124 +1397,39 @@
 }
 
 .stitch-home .lep-next .mbw-lesson-complete {
-  border-radius: var(--sh-radius-sm);
-  background: var(--ln-accent-soft);
-  border: 1px solid color-mix(in srgb, var(--ln-accent) 40%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ln-teal-light) 12%, var(--sh-surface));
+  border: 1px solid color-mix(in srgb, var(--ln-teal-light) 35%, transparent);
   color: var(--sh-ink);
 }
 
 .stitch-home .lep-next .mbw-lesson-complete__icon {
-  color: var(--ln-accent-ink);
+  color: var(--ln-teal);
 }
 
 .stitch-home .lep-next .mbw-lesson-nav__locked {
-  border-radius: var(--sh-radius-sm);
-  background: var(--sh-bg);
-  border: 1px dashed var(--ln-line-strong);
-}
-
-/* The skeleton and the locked panels sit on the cream, not in the old dark page. */
-.stitch-home .lep-next :is(.guest-locked, .program-locked) {
-  border-radius: var(--sh-radius-lg);
-}
-
-/* The sticky Submit row: frosted white over the form, not a beige band. */
-.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-submission__actions {
-  background: color-mix(in srgb, var(--sh-surface) 88%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-top: 1px solid var(--ln-line);
-  border-radius: 0 0 var(--sh-radius-sm) var(--sh-radius-sm);
-}
-
-/* File pickers: the browser's grey button, in the page's button language. */
-.stitch-home .lep-next input[type='file'] {
-  font-family: var(--sh-font);
-  font-size: 0.875rem;
-  color: var(--sh-muted);
-}
-
-.stitch-home .lep-next input[type='file']::file-selector-button {
-  min-height: 40px;
-  margin-right: 12px;
-  padding: 0 16px;
-  border: 1px solid var(--ln-line-strong);
-  border-radius: 999px;
-  background: var(--sh-surface);
-  color: var(--sh-ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.stitch-home .lep-next input[type='file']::file-selector-button:hover {
-  background: var(--sh-beige);
-}
-
-.stitch-home .lep-next :is(.ln-back, .ln-lesson__outline) {
-  white-space: nowrap;
+  border-radius: 14px;
+  background: var(--ln-page);
+  border: 1.5px dashed var(--ln-dash);
 }
 
 @media (max-width: 560px) {
   .stitch-home .lep-next .mbw-program-lesson-card {
     margin: 0 -4px;
-    border-radius: var(--sh-radius);
+    border-radius: 18px;
   }
 
-  .stitch-home .lep-next .ln-next,
-  .stitch-home .lep-next .ln-progress {
+  .stitch-home .lep-next .ln-hero {
     padding: 20px;
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .stitch-home .lep-next .ln-rail.is-drawer {
+    animation: none;
+  }
 
-/* ---------- App typography: Playfair for headings ---------- */
-
-.stitch-home .lep-next :is(.ln-next__title, .ln-card__title, .ln-rail__title, .ln-progress__value),
-.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__header--lesson h1,
-.stitch-home .lep-next .mbw-task.mbw-task--lep .lesson-work__head .mbw-task__panel-title {
-  font-family: var(--ln-display);
-  font-weight: 600;
-  letter-spacing: -0.005em;
-}
-
-/* ---------- One colour per status ---------- */
-
-/* Completed: solid teal. */
-.stitch-home .lep-next .ln-chip--done {
-  background: var(--ln-accent);
-  color: #fff;
-}
-
-/* Handed in, waiting for the coach: outlined teal. */
-.stitch-home .lep-next .ln-chip--review {
-  background: transparent;
-  border: 1px solid var(--ln-accent-ink);
-  color: var(--ln-accent-ink);
-}
-
-/* Needs changes: the app's pink with red text. */
-.stitch-home .lep-next :is(.ln-chip--improvement, .ln-chip--rejected) {
-  background: var(--ln-pink);
-  color: #b3141a;
-}
-
-:root[data-theme='dark'] .stitch-home .lep-next :is(.ln-chip--improvement, .ln-chip--rejected) {
-  background: #3a2326;
-  color: #ff8a8a;
-}
-
-.stitch-home .lep-next .ln-row__icon--done {
-  background: var(--ln-accent-soft);
-  color: var(--ln-accent-ink);
-}
-
-.stitch-home .lep-next .ln-sec.is-current {
-  border-color: color-mix(in srgb, var(--ln-accent) 45%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ln-accent) 8%, transparent);
-}
-
-.stitch-home .lep-next .ln-sec__eyebrow,
-.stitch-home .lep-next .lesson-crumb__here {
-  color: var(--ln-accent-ink);
+  .stitch-home .lep-next :is(.ln-hero__bar > i, .ln-sec__chev, .ln-btn) {
+    transition: none;
+  }
 }

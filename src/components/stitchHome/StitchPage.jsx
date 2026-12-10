@@ -17,8 +17,9 @@ import '../../styles/stitchHome.css';
  * @param {string} [props.title] - page heading in the topbar
  * @param {string} [props.subtitle]
  * @param {import('react').ReactNode} props.children
+ * @param {string} [props.theme] - passed to StitchShell (e.g. 'lep')
  */
-export default function StitchPage({ activeId, title, subtitle, children }) {
+export default function StitchPage({ activeId, title, subtitle, theme, children }) {
   const { user, profile, role, signOut } = useAuth();
   const chrome = useMemo(() => buildStitchChrome({ user, profile, role }), [user, profile, role]);
 
@@ -30,6 +31,7 @@ export default function StitchPage({ activeId, title, subtitle, children }) {
       title={title}
       subtitle={subtitle}
       onLogout={signOut}
+      theme={theme}
     >
       {children}
     </StitchShell>

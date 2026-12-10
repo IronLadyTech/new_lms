@@ -1,5 +1,6 @@
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronRight, Lock, Search } from 'lucide-react';
 import LepJourney from './LepJourney';
 import CourseRecordingsPanel from '../course/CourseRecordingsPanel';
 import MBWSubmissionsArchive from '../mbw/MBWSubmissionsArchive';
@@ -8,12 +9,50 @@ import { splitSectionTitle } from '../lessons/lessonContext';
 import { getTaskDurationHint, getTaskTypeIcon } from '../../utils/lepProgramUtils';
 import { LEP_PROGRAM_SECTIONS, LEP_SECTION_STATUS } from '../../data/lepProgramStructure';
 import { PROGRAMS } from '../../data/programTypes';
+import { SUBMISSION_STATUS } from '../../services/lepService';
 
 /*
- * The LEP schedule in the Home (next) design: what to do next and how far she
- * has come, then the whole programme section by section, with the session
- * recordings and her own submissions beside it.
+ * The LEP schedule, laid out as the learner app's My Program: the journey on
+ * the left as phase cards, with tabs for recordings and her submissions; on the
+ * right, a dark progress card with the one Continue, then anything a coach has
+ * sent back, then what comes after.
  */
+
+const sectionLabel = (phaseId) => {
+  const s = LEP_PROGRAM_SECTIONS.find((x) => x.id === phaseId);
+  return s ? Object.values(splitSectionTitle(s.title)).filter(Boolean).join(' · ') : '';
+};
+
+function MiniRow({ ts, onSelect, note }) {
+  const Icon = taskTypeIcon(getTaskTypeIcon(ts.task.type));
+  const locked = ts.status === SUBMISSION_STATUS.LOCKED;
+  const inner = (
+    <>
+      <Icon className="ln-mini__icon" size={18} strokeWidth={1.75} aria-hidden />
+      <span className="ln-mini__text">
+        <span className="ln-mini__title">{ts.task.title}</span>
+        <span className="ln-mini__meta">{note || sectionLabel(ts.task.phase)}</span>
+      </span>
+      {locked ? (
+        <Lock size={14} className="ln-mini__end" aria-label="Locked" />
+      ) : (
+        <ChevronRight size={16} className="ln-mini__end" aria-hidden />
+      )}
+    </>
+  );
+  return (
+    <li>
+      {locked ? (
+        <div className="ln-mini is-locked">{inner}</div>
+      ) : (
+        <button type="button" className="ln-mini" onClick={() => onSelect(ts.task.id)}>
+          {inner}
+        </button>
+      )}
+    </li>
+  );
+}
+
 export default function LepScheduleView({
   profile,
   sectionProgress,
@@ -29,79 +68,107 @@ export default function LepScheduleView({
   awaitingFullPayment,
   lessonsDone,
   submissionCount,
-  archiveOpen,
-  onToggleArchive,
   recordings,
   onOpenSearch,
   firstTime,
 }) {
+  const [tab, setTab] = useState('journey');
   const total = taskStates.length;
   const pct = total ? Math.round((lessonsDone / total) * 100) : 0;
   const sectionsDone = LEP_PROGRAM_SECTIONS.filter(
     (s) => sectionProgress[s.id]?.status === LEP_SECTION_STATUS.DONE
   ).length;
-
-  const nextSection = nextTaskState
-    ? LEP_PROGRAM_SECTIONS.find((s) => s.id === nextTaskState.task.phase)
-    : null;
-  const nextSectionLabel = nextSection
-    ? Object.values(splitSectionTitle(nextSection.title)).filter(Boolean).join(' · ')
-    : '';
-  const NextIcon = nextTaskState ? taskTypeIcon(getTaskTypeIcon(nextTaskState.task.type)) : null;
   const paymentBlocked = awaitingFullPayment && !nextTaskState;
+  const NextIcon = nextTaskState ? taskTypeIcon(getTaskTypeIcon(nextTaskState.task.type)) : null;
+
+  const sentBack = useMemo(
+    () =>
+      taskStates.filter(
+        (ts) =>
+          ts.submission &&
+          (ts.status === SUBMISSION_STATUS.NEEDS_IMPROVEMENT ||
+            ts.status === SUBMISSION_STATUS.REJECTED)
+      ),
+    [taskStates]
+  );
+
+  /* The three lessons after the next one, in course order. */
+  const comingUp = useMemo(() => {
+    const at = nextTaskState ? taskStates.findIndex((t) => t.task.id === nextTaskState.task.id) : -1;
+    if (at < 0) return [];
+    return taskStates.slice(at + 1).filter((t) => !t.isComplete).slice(0, 3);
+  }, [taskStates, nextTaskState]);
+
+  const tabs = [
+    { id: 'journey', label: 'Journey' },
+    ...(recordings?.length ? [{ id: 'recordings', label: 'Recordings', count: recordings.length }] : []),
+    { id: 'submissions', label: 'My submissions', count: submissionCount },
+  ];
 
   return (
     <div className="ln-schedule">
-      <section className="ln-hero" aria-label="Where you are">
-        <div className="ln-next">
-          {paymentBlocked ? (
-            <>
-              <p className="ln-next__label">Your next step</p>
-              <h2 className="ln-next__title">Full program payment opens Day 4 onwards</h2>
-              <p className="ln-next__meta">
-                Orientation through Day 3 is done. The rest of the programme opens once the full
-                fee is paid.
-              </p>
-              <Link className="ln-btn ln-btn--primary" to="/app/support">
-                Payment support
-              </Link>
-            </>
-          ) : nextTaskState ? (
-            <>
-              <p className="ln-next__label">{firstTime ? 'Start here' : 'Up next'}</p>
-              <h2 className="ln-next__title">{nextTaskState.task.title}</h2>
-              <p className="ln-next__meta">
-                {NextIcon ? <NextIcon size={16} aria-hidden /> : null}
-                <span>{getTaskDurationHint(nextTaskState.task)}</span>
-                {nextSectionLabel ? (
-                  <>
-                    <span aria-hidden>·</span>
-                    <span>{nextSectionLabel}</span>
-                  </>
-                ) : null}
-              </p>
-              <button type="button" className="ln-btn ln-btn--primary" onClick={onResume}>
-                {resumeLabel}
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="ln-next__label">All caught up</p>
-              <h2 className="ln-next__title">Every open lesson is done</h2>
-              <p className="ln-next__meta">
-                New lessons appear here as each section of the programme opens.
-              </p>
-            </>
-          )}
+      <div className="ln-main">
+        <div className="ln-tabs" role="tablist" aria-label="Program">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`ln-tab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls={`ln-panel-${t.id}`}
+              className={`ln-tab${tab === t.id ? ' is-on' : ''}`}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+              {t.count ? <span className="ln-tab__count">{t.count}</span> : null}
+            </button>
+          ))}
         </div>
 
-        <div className="ln-progress">
-          <p className="ln-progress__figure">
-            <span className="ln-progress__value">{lessonsDone}</span>
-            <span className="ln-progress__of">of {total} lessons</span>
-          </p>
+        <div role="tabpanel" id={`ln-panel-${tab}`} aria-labelledby={`ln-tab-${tab}`}>
+          {tab === 'journey' && (
+            <>
+              <div className="ln-head">
+                <h2 className="ln-head__title">Course</h2>
+                <p className="ln-head__sub">Phase by phase. Open one to see its lessons.</p>
+              </div>
+              <LepJourney
+                sectionProgress={sectionProgress}
+                profile={profile}
+                taskStates={taskStates}
+                expandedSectionId={expandedSectionId}
+                currentSectionId={currentSectionId}
+                onToggleSection={onToggleSection}
+                activeTaskId={null}
+                nextTaskId={nextTaskId}
+                onSelectLesson={onSelectLesson}
+              />
+            </>
+          )}
+          {tab === 'recordings' && (
+            <div className="ln-panel">
+              <CourseRecordingsPanel recordings={recordings} program={PROGRAMS.LEP} />
+            </div>
+          )}
+          {tab === 'submissions' && (
+            <div className="ln-panel">
+              {submissionCount ? (
+                <MBWSubmissionsArchive taskStates={taskStates} onOpenTask={onSelectLesson} compact />
+              ) : (
+                <p className="ln-empty">Work you hand in is kept here to look back on.</p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <aside className="ln-side" aria-label="Your progress">
+        <section className="ln-hero">
+          <p className="ln-hero__eyebrow">Your progress</p>
+          <p className="ln-hero__pct">{pct}% complete</p>
           <div
-            className="ln-bar"
+            className="ln-hero__bar"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
@@ -110,74 +177,69 @@ export default function LepScheduleView({
           >
             <i style={{ width: `${pct}%` }} />
           </div>
-          <p className="ln-progress__note">
-            {sectionsDone} of {LEP_PROGRAM_SECTIONS.length} sections complete
+          <p className="ln-hero__counts">
+            {lessonsDone} of {total} lessons · {sectionsDone} of {LEP_PROGRAM_SECTIONS.length} phases
           </p>
-          <button type="button" className="ln-search" onClick={onOpenSearch}>
-            <Search size={16} aria-hidden />
-            <span>Find a lesson</span>
-            <kbd>Ctrl K</kbd>
-          </button>
-        </div>
-      </section>
 
-      <div className="ln-cols">
-        <section className="ln-card ln-card--journey" aria-labelledby="ln-journey-title">
-          <div className="ln-card__head">
-            <h2 id="ln-journey-title" className="ln-card__title">
-              Program schedule
-            </h2>
-            <p className="ln-card__sub">Sections open in order as you finish the one before.</p>
+          <div className="ln-hero__next">
+            {paymentBlocked ? (
+              <>
+                <p className="ln-hero__label">Next step</p>
+                <p className="ln-hero__title">Full program payment opens Day 4 onwards</p>
+                <Link className="ln-btn ln-btn--primary" to="/app/support">
+                  Payment support
+                </Link>
+              </>
+            ) : nextTaskState ? (
+              <>
+                <p className="ln-hero__label">{firstTime ? 'Start here' : 'Next up'}</p>
+                <p className="ln-hero__title">{nextTaskState.task.title}</p>
+                <p className="ln-hero__meta">
+                  {NextIcon ? <NextIcon size={14} aria-hidden /> : null}
+                  {getTaskDurationHint(nextTaskState.task)} · {sectionLabel(nextTaskState.task.phase)}
+                </p>
+                <button type="button" className="ln-btn ln-btn--primary" onClick={onResume}>
+                  {resumeLabel}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="ln-hero__label">All caught up</p>
+                <p className="ln-hero__title">Every open lesson is done</p>
+              </>
+            )}
           </div>
-          <LepJourney
-            sectionProgress={sectionProgress}
-            profile={profile}
-            taskStates={taskStates}
-            expandedSectionId={expandedSectionId}
-            currentSectionId={currentSectionId}
-            onToggleSection={onToggleSection}
-            activeTaskId={null}
-            nextTaskId={nextTaskId}
-            onSelectLesson={onSelectLesson}
-          />
         </section>
 
-        <aside className="ln-side">
-          {recordings?.length ? (
-            <section className="ln-card ln-card--recordings">
-              <CourseRecordingsPanel recordings={recordings} program={PROGRAMS.LEP} />
-            </section>
-          ) : null}
-
-          <section className="ln-card ln-card--subs">
-            <button
-              type="button"
-              className="ln-subs__toggle"
-              aria-expanded={archiveOpen}
-              onClick={onToggleArchive}
-              disabled={!submissionCount}
-            >
-              <span className="ln-card__title">My submissions</span>
-              <span className="ln-subs__count">{submissionCount}</span>
-              {submissionCount ? (
-                <ChevronDown
-                  size={18}
-                  className={`ln-subs__chev${archiveOpen ? ' is-open' : ''}`}
-                  aria-hidden
-                />
-              ) : null}
-            </button>
-            {!submissionCount ? (
-              <p className="ln-card__sub">Work you hand in is kept here to look back on.</p>
-            ) : null}
-            {archiveOpen && submissionCount ? (
-              <div className="ln-subs__body">
-                <MBWSubmissionsArchive taskStates={taskStates} onOpenTask={onSelectLesson} compact />
-              </div>
-            ) : null}
+        {sentBack.length ? (
+          <section className="ln-card ln-card--attention">
+            <h2 className="ln-card__title">Needs your attention</h2>
+            <p className="ln-card__sub">Your coach sent these back with feedback.</p>
+            <ul className="ln-minis">
+              {sentBack.map((ts) => (
+                <MiniRow key={ts.task.id} ts={ts} onSelect={onSelectLesson} note="Review feedback and resubmit" />
+              ))}
+            </ul>
           </section>
-        </aside>
-      </div>
+        ) : null}
+
+        {comingUp.length ? (
+          <section className="ln-card">
+            <h2 className="ln-card__title">Coming up</h2>
+            <ul className="ln-minis">
+              {comingUp.map((ts) => (
+                <MiniRow key={ts.task.id} ts={ts} onSelect={onSelectLesson} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <button type="button" className="ln-search" onClick={onOpenSearch}>
+          <Search size={16} aria-hidden />
+          <span>Find a lesson</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+      </aside>
     </div>
   );
 }

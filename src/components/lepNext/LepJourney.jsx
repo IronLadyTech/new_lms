@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronDown, ChevronRight, Lock } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, ChevronRight, Circle, Lock } from 'lucide-react';
 import { taskTypeIcon } from '../mbw/program/taskTypeIcons';
-import { getPrimaryStatus } from '../../utils/mbwDisplay';
 import { splitSectionTitle } from '../lessons/lessonContext';
 import {
   getLessonRowState,
@@ -14,73 +13,60 @@ import { LEP_PROGRAM_SECTIONS, LEP_SECTION_STATUS } from '../../data/lepProgramS
 import { SUBMISSION_STATUS } from '../../services/lepService';
 
 /*
- * The LEP schedule: every section in course order, each opening onto its
- * lessons. Used twice — full width on the schedule, and compact beside a lesson
- * as its course contents — so a lesson row looks and behaves the same in both.
+ * The LEP journey, drawn as the learner app draws it (LepMyProgramScreen):
+ * one card per phase; the open phase gets a teal outline, a small red status
+ * line and a serif title, then its lessons as rows. Done is a teal tick, the
+ * lesson to do now carries the one red Continue, locked phases are dashed.
+ *
+ * Used full width on the schedule and compact beside a lesson, so a row looks
+ * and behaves the same in both places.
  */
 
-/* What the chip on a row says. Locked rows carry a lock instead of a chip. */
-function rowChip(ts, rowState, nextTaskId) {
-  if (rowState.visual === 'locked') return null;
-  if (!ts.isComplete && ts.task.id === nextTaskId) return { label: 'Up next', tone: 'next' };
-  const primary = getPrimaryStatus(ts.status, ts.isComplete);
-  /* "In progress" on every untouched lesson says nothing; leave it blank. */
-  if (primary.tone === 'open' && !ts.submission) return null;
-  /*
-   * Handed in and waiting for the coach is not the same as finished, though
-   * both read as done to the engine. Different chips, so the list says which.
-   */
-  if (ts.status === SUBMISSION_STATUS.SUBMITTED || ts.status === SUBMISSION_STATUS.UNDER_REVIEW) {
-    return { label: 'Submitted', tone: 'review' };
+const NEEDS_CHANGES = new Set([SUBMISSION_STATUS.NEEDS_IMPROVEMENT, SUBMISSION_STATUS.REJECTED]);
+const IN_REVIEW = new Set([SUBMISSION_STATUS.SUBMITTED, SUBMISSION_STATUS.UNDER_REVIEW]);
+
+/* What sits at the right of a row. */
+function RowEnd({ ts, rowState, isNext, compact }) {
+  if (rowState.visual === 'locked') {
+    return <Lock className="ln-row__end-lock" size={16} aria-label="Locked" />;
   }
-  return primary;
+  if (NEEDS_CHANGES.has(ts.status)) {
+    return <span className="ln-chip ln-chip--changes">Needs changes</span>;
+  }
+  if (isNext && !ts.isComplete) {
+    return <span className="ln-chip ln-chip--go">{compact ? 'Now' : 'Continue'}</span>;
+  }
+  if (ts.isComplete) {
+    return (
+      <span className="ln-row__done">
+        {IN_REVIEW.has(ts.status) && !compact ? (
+          <span className="ln-chip ln-chip--review">In review</span>
+        ) : null}
+        <CheckCircle2 size={20} strokeWidth={2.25} aria-label={IN_REVIEW.has(ts.status) ? 'Submitted' : 'Done'} />
+      </span>
+    );
+  }
+  return compact ? null : <ChevronRight className="ln-row__chev" size={18} aria-hidden />;
 }
 
-function LessonRow({ ts, index, activeTaskId, nextTaskId, onSelect, compact }) {
+function LessonRow({ ts, activeTaskId, nextTaskId, onSelect, compact }) {
   const rowState = getLessonRowState(ts, activeTaskId, nextTaskId);
   const Icon = taskTypeIcon(getTaskTypeIcon(ts.task.type));
-  const chip = rowChip(ts, rowState, nextTaskId);
   const active = ts.task.id === activeTaskId;
-  const kind = getTaskDurationHint(ts.task);
+  const isNext = ts.task.id === nextTaskId;
 
   const body = (
     <>
-      <span className={`ln-row__icon ln-row__icon--${rowState.visual}`} aria-hidden>
-        {rowState.visual === 'done' ? (
-          <Check size={16} strokeWidth={2.5} />
-        ) : rowState.visual === 'locked' ? (
-          <Lock size={14} strokeWidth={2.25} />
-        ) : (
-          <Icon size={16} strokeWidth={2} />
-        )}
-      </span>
+      <Icon className="ln-row__icon" size={compact ? 18 : 20} strokeWidth={1.75} aria-hidden />
       <span className="ln-row__text">
         <span className="ln-row__title">{ts.task.title}</span>
         <span className="ln-row__meta">
-          {`Lesson ${index + 1}`}
-          <span aria-hidden> · </span>
-          {kind}
-          {ts.task.optional ? (
-            <>
-              <span aria-hidden> · </span>
-              Optional
-            </>
-          ) : null}
-          {rowState.visual === 'locked' && !compact ? (
-            <>
-              <span aria-hidden> · </span>
-              {rowState.reason}
-            </>
-          ) : null}
+          {getTaskDurationHint(ts.task)}
+          {ts.task.optional ? ' · Optional' : ''}
+          {rowState.visual === 'locked' && !compact ? ` · ${rowState.reason}` : ''}
         </span>
-        {rowState.reason && rowState.visual === 'current' && (
-          <span className="ln-row__alert">{rowState.reason}</span>
-        )}
       </span>
-      {chip ? <span className={`ln-chip ln-chip--${chip.tone}`}>{chip.label}</span> : null}
-      {rowState.clickable && !compact ? (
-        <ChevronRight className="ln-row__chev" size={18} aria-hidden />
-      ) : null}
+      <RowEnd ts={ts} rowState={rowState} isNext={isNext} compact={compact} />
     </>
   );
 
@@ -98,7 +84,7 @@ function LessonRow({ ts, index, activeTaskId, nextTaskId, onSelect, compact }) {
     <li>
       <button
         type="button"
-        className={`ln-row is-${rowState.visual}${active ? ' is-active' : ''}`}
+        className={`ln-row${active ? ' is-active' : ''}${isNext && !ts.isComplete ? ' is-next' : ''}`}
         aria-current={active ? 'page' : undefined}
         data-lesson-id={ts.task.id}
         onClick={() => onSelect(ts.task.id)}
@@ -109,25 +95,24 @@ function LessonRow({ ts, index, activeTaskId, nextTaskId, onSelect, compact }) {
   );
 }
 
-function SectionMarker({ status, done, total, n }) {
-  if (status === LEP_SECTION_STATUS.DONE) {
-    return (
-      <span className="ln-sec__mark is-done" aria-hidden>
-        <Check size={16} strokeWidth={2.75} />
-      </span>
-    );
-  }
+function PhaseDot({ status, isCurrent }) {
   if (status === LEP_SECTION_STATUS.LOCKED) {
     return (
-      <span className="ln-sec__mark is-locked" aria-hidden>
-        <Lock size={14} strokeWidth={2.25} />
+      <span className="ln-dot is-locked" aria-hidden>
+        <Lock size={13} strokeWidth={2.25} />
       </span>
     );
   }
-  const pct = total ? Math.round((done / total) * 100) : 0;
+  if (status === LEP_SECTION_STATUS.DONE) {
+    return (
+      <span className="ln-dot is-done" aria-hidden>
+        <Check size={15} strokeWidth={3} />
+      </span>
+    );
+  }
   return (
-    <span className="ln-sec__mark is-open" style={{ '--pct': `${pct}%` }} aria-hidden>
-      <span>{n}</span>
+    <span className={`ln-dot${isCurrent ? ' is-current' : ''}`} aria-hidden>
+      <Circle size={isCurrent ? 9 : 12} strokeWidth={isCurrent ? 0 : 2} fill={isCurrent ? 'currentColor' : 'none'} />
     </span>
   );
 }
@@ -165,14 +150,19 @@ export default function LepJourney({
 
   return (
     <ol ref={rootRef} className={`ln-journey${compact ? ' ln-journey--compact' : ''}`}>
-      {LEP_PROGRAM_SECTIONS.map((section, i) => {
+      {LEP_PROGRAM_SECTIONS.map((section) => {
         const p = sectionProgress[section.id] || { done: 0, total: 0, status: 'locked' };
         const lessons = taskStates.filter((ts) => ts.task.phase === section.id);
+        const total = p.total || lessons.length;
         const open = expandedSectionId === section.id;
+        const locked = p.status === LEP_SECTION_STATUS.LOCKED;
+        const done = p.status === LEP_SECTION_STATUS.DONE;
         const lock = getSectionLockDisplay(section, sectionProgress, profile);
         const { eyebrow, name } = splitSectionTitle(section.title);
         const isCurrent = section.id === currentSectionId;
         const bodyId = `ln-sec-${section.id}${compact ? '-c' : ''}`;
+        const when = section.subtitle ? section.subtitle.split(' · ').pop() : '';
+        const sub = [eyebrow, locked ? '' : `${total} lessons`, when].filter(Boolean).join(' · ');
 
         return (
           <li
@@ -186,19 +176,29 @@ export default function LepJourney({
               aria-controls={bodyId}
               onClick={() => onToggleSection(section.id)}
             >
-              <SectionMarker status={p.status} done={p.done} total={p.total} n={i + 1} />
+              <PhaseDot status={p.status} isCurrent={isCurrent} />
               <span className="ln-sec__text">
-                {eyebrow ? <span className="ln-sec__eyebrow">{eyebrow}</span> : null}
-                <span className="ln-sec__name">{name}</span>
-                {!compact && section.subtitle ? (
-                  <span className="ln-sec__sub">{section.subtitle.split(' · ').pop()}</span>
+                {open && !locked ? (
+                  <span className="ln-sec__status">
+                    {done ? 'Complete' : 'In progress'} · {p.done} of {total}
+                  </span>
                 ) : null}
+                <span className="ln-sec__name">{name}</span>
+                {!open || locked ? (
+                  <span className="ln-sec__sub">
+                    {locked && lock?.message && !compact
+                      ? [eyebrow, lock.message].filter(Boolean).join(' · ')
+                      : sub}
+                  </span>
+                ) : (
+                  <span className="ln-sec__sub">{[eyebrow, when].filter(Boolean).join(' · ')}</span>
+                )}
               </span>
-              <span className="ln-sec__count">
-                {p.status === LEP_SECTION_STATUS.LOCKED
-                  ? 'Locked'
-                  : `${p.done} of ${p.total || lessons.length}`}
-              </span>
+              {!open && !locked && !compact ? (
+                <span className="ln-sec__count">
+                  {p.done}/{total}
+                </span>
+              ) : null}
               <ChevronDown className="ln-sec__chev" size={18} aria-hidden />
             </button>
 
@@ -206,7 +206,6 @@ export default function LepJourney({
               <div id={bodyId} className="ln-sec__body">
                 {lock ? (
                   <div className="ln-sec__lock" role="note">
-                    <Lock size={16} aria-hidden />
                     <p>{lock.message}</p>
                     {lock.cta ? (
                       <Link className="ln-sec__lock-cta" to={lock.cta.href}>
@@ -217,11 +216,10 @@ export default function LepJourney({
                 ) : null}
                 {lessons.length ? (
                   <ul className="ln-rows">
-                    {lessons.map((ts, idx) => (
+                    {lessons.map((ts) => (
                       <LessonRow
                         key={ts.task.id}
                         ts={ts}
-                        index={idx}
                         activeTaskId={activeTaskId}
                         nextTaskId={nextTaskId}
                         onSelect={onSelectLesson}
@@ -230,7 +228,7 @@ export default function LepJourney({
                     ))}
                   </ul>
                 ) : (
-                  <p className="ln-sec__empty">Lessons for this section appear here when it opens.</p>
+                  <p className="ln-sec__empty">Lessons for this phase appear here when it opens.</p>
                 )}
               </div>
             )}

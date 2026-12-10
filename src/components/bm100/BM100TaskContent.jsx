@@ -304,6 +304,7 @@ export default function BM100TaskContent({
   playerControls = null,
   assignmentGuidance = false,
   lessonContext = null,
+  tabbed = false,
 }) {
   const { getTaskDurationHint } = program.utils;
   /*
@@ -312,7 +313,9 @@ export default function BM100TaskContent({
    * the outline lives in the side rail rather than a third tab.
    */
   /* LEP keeps one stacked layout down to phone width, where the tabs return. */
-  const stacked = useMediaQuery(lessonContext ? '(min-width: 561px)' : '(min-width: 1024px)');
+  const wide = useMediaQuery(lessonContext ? '(min-width: 561px)' : '(min-width: 1024px)');
+  /* `tabbed` (LEP next): Overview and Your work as tabs at every width. */
+  const stacked = wide && !tabbed;
   const {
     task,
     submission,
