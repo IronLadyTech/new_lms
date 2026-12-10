@@ -13,6 +13,8 @@ import { Link } from 'react-router-dom';
 import WatchGatedVideo from '../mbw/WatchGatedVideo';
 import BM100TextSubmission from './submissions/BM100TextSubmission';
 import LinkSubmission from '../mbw/submissions/LinkSubmission';
+import FeedbackFormSubmission from '../mbw/submissions/FeedbackFormSubmission';
+import TaskBrief from '../lessons/TaskBrief';
 import EditableTemplate from '../mbw/submissions/EditableTemplate';
 import WatchOnly from '../mbw/submissions/WatchOnly';
 import RecurringPost from '../mbw/submissions/RecurringPost';
@@ -155,7 +157,16 @@ function SubmissionBody({
           onDraftChange={templateOnDraftChange}
         />
       )}
-      {task.type === TASK_TYPES.LINK && (
+      {task.type === TASK_TYPES.LINK && task.formUrl && (
+        <FeedbackFormSubmission
+          key={task.id}
+          task={task}
+          submission={submission}
+          canSubmit={canSubmit}
+          onSubmit={onSubmit}
+        />
+      )}
+      {task.type === TASK_TYPES.LINK && !task.formUrl && (
         <LinkSubmission
           key={task.id}
           task={task}
@@ -756,6 +767,7 @@ export default function BM100TaskContent({
                     Watch the lesson, then open Your work to complete the submission.
                   </p>
                 )}
+                {!isWatchOnly && <TaskBrief brief={task.brief} />}
                 <MaterialsSection
                   resourceLinks={resourceLinks}
                   showExtraTemplates={showExtraTemplates}
@@ -952,6 +964,7 @@ export default function BM100TaskContent({
           </>
         )}
         {task.description && <p className="mbw-task__desc">{task.description}</p>}
+        <TaskBrief brief={task.brief} />
       </header>
 
       {showInlineSuccess && successBanner && (

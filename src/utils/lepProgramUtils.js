@@ -233,7 +233,7 @@ export function getTaskDurationHint(task) {
   if (task.type === TASK_TYPES.VIDEO_RECORD) return 'Recording';
   if (task.type === TASK_TYPES.EDITABLE_TEMPLATE) return 'Template';
   if (task.type === TASK_TYPES.CHECKLIST) return 'Checklist';
-  if (task.type === TASK_TYPES.LINK) return 'Link';
+  if (task.type === TASK_TYPES.LINK) return task.formUrl ? 'Form' : 'Link';
   if (task.type === TASK_TYPES.TEXT) return 'Written';
   return 'Lesson';
 }

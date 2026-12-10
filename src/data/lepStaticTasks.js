@@ -383,7 +383,21 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: true,
-    description: 'Download the Day 2 assignment, answer all questions and upload your work.',
+    description: 'Complete every item below, then upload your work.',
+    /* The Day 2 list lives here (and in the app): there is no hosted PDF of it. */
+    brief: {
+      title: 'Day 2 assignments',
+      items: [
+        'Acknowledge parents by letter again. Also, acknowledge the most important person in your life, aside from your parents. If you are married — spouse and kids necessarily.',
+        'In the mirror, state emphatically: “I am whole, complete and perfect.”',
+        'Share acknowledgement with two people from the list you made on Day 1.',
+        'Make 3 powerful requests and get at least one NO.',
+        'Write down your purpose 5 times.',
+        'Finetune the ritual you defined towards maximizing.',
+        'Check the alignment with key relationships in your life.',
+        'Finetune the CoDeSeF plan. Be ready to present this as a strategy within 2 minutes tomorrow to your key stakeholders. Explore ways of keeping the Context ACTIVE and ALIVE in front of you for the next 3 months.',
+      ],
+    },
     accept: '.pdf,.doc,.docx',
     uploadSubmitLabel: 'Submit Day 2 assignment',
     uploadKind: 'file',
@@ -474,7 +488,9 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Share your feedback on the first three days.',
+    description: 'Tell us how Days 1 and 2 went. The form takes a few minutes.',
+    /* Same form as the app; shown inside the lesson, her details filled in. */
+    formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSdznJWqprFRmTjYOovjixhjC-9rilL4mB0eaK0StjpmYLTlzQ/viewform',
     uploadSubmitLabel: 'Submit feedback link',
   },
 
@@ -526,7 +542,9 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Share your feedback on Day 4.',
+    description: 'Tell us how the Differentiated Brand Statement session went.',
+    /* Same form as the app; shown inside the lesson, her details filled in. */
+    formUrl: 'https://survey.iamironlady.com/zs/RtDwZ3',
     uploadSubmitLabel: 'Submit feedback link',
   },
 
@@ -640,7 +658,9 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Share your feedback on the pitching session.',
+    description: 'Tell us how the Shameless Pitching session went.',
+    /* Same form as the app; shown inside the lesson, her details filled in. */
+    formUrl: 'https://survey.iamironlady.com/zs/A0DwTC',
     uploadSubmitLabel: 'Submit feedback link',
   },
 
@@ -671,7 +691,9 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Share your feedback on Day 6.',
+    description: 'Tell us how the Guiding Stars session went.',
+    /* Same form as the app; shown inside the lesson, her details filled in. */
+    formUrl: 'https://survey.iamironlady.com/zs/KZDw1K',
     uploadSubmitLabel: 'Submit feedback link',
   },
 
@@ -706,6 +728,23 @@ export const LEP_STATIC_TASKS = [
     unlockDate: null,
     reviewRequired: false,
     description: 'Prepare for graduation day.',
+    brief: {
+      title: 'Get ready for your Graduation Day',
+      intro:
+        'Congratulations on completing the Iron Lady Leadership Essentials Program by taking part in every aspect of it. Your **Graduation Day is on Saturday evening**. Take these two actions to prepare:',
+      items: [
+        {
+          text: '**Prepare a 2-minute presentation** (a deck of 5–6 slides) **or a 90-second introduction** on your 4-week Iron Lady journey. Cover:',
+          points: [
+            '**Your B-HAG and objectives** you set at the start of the program',
+            '**B-HAG progress and the breakthroughs** you produced',
+            '**How you are using Iron Lady principles**: the ones helping you achieve breakthroughs',
+            '**Your next B-HAG for the next 6–12 months**, and your **strategy (CoDeSeF)** to accomplish it',
+          ],
+        },
+        '**Complete your Graduation Report** (Word document).',
+      ],
+    },
     checklistItems: ['I have completed my graduation preparations'],
   },
   {
@@ -733,7 +772,9 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Share your feedback on the programme.',
+    description: 'Tell us about your four weeks in the programme. Required for your certificate.',
+    /* Same form as the app; shown inside the lesson, her details filled in. */
+    formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScvMWo0CHUECMLvFYSotw51411k3Mh0Dxdc7_9vKMR0SdoZ9A/viewform',
     uploadSubmitLabel: 'Submit feedback link',
   },
 
@@ -798,6 +839,18 @@ export const LEP_STATIC_TASKS = [
     unlockDate: null,
     reviewRequired: false,
     description: 'Check the community session schedule and attend what applies to you.',
+    brief: {
+      title: 'Community sessions, every Thursday',
+      intro: 'Join the track that fits where you are right now:',
+      items: [
+        '**Yukti**: for women looking for a hike, a promotion or a shift in their career.',
+        '**Udaan**: for entrepreneurs and women building their own enterprise.',
+        '**Disha**: for job seekers.',
+        '**Visibility Platform**: volunteer to speak on a topic, and build your presence in front of an audience.',
+      ],
+      note:
+        'All four run in the **Thursday community session**. **Not sure which one is for you?** Ask your CEM or your **chapter WhatsApp group**, then tick below.',
+    },
     resourceLinks: [{ label: 'Your batch calendar', url: '/app/calendar' }],
     checklistItems: ['I know when the community sessions run'],
   },

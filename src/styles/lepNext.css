@@ -1633,3 +1633,17 @@
   line-height: 1.65;
   color: var(--ln-body);
 }
+
+/* Task steps and feedback forms, in the LEP palette. */
+.stitch-home .lep-next .task-brief__list > li::marker {
+  color: var(--ln-red);
+}
+
+.stitch-home .lep-next .feedback-form__open {
+  color: var(--ln-teal);
+}
+
+.stitch-home .lep-next .feedback-form__frame {
+  border-color: var(--ln-line);
+  border-radius: 16px;
+}

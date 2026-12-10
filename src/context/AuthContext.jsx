@@ -34,7 +34,7 @@ import {
   clearGuestSession,
 } from '../utils/guestSession';
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 
 /** Non-blocking Zoho sync — must not delay login/signup UI. */
 function deferZohoCredentialSync(password, options = {}) {
