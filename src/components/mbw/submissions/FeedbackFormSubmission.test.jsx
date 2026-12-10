@@ -13,9 +13,25 @@ describe('a feedback form in the lesson', () => {
   it('shows the form and hands the task in with its address', () => {
     const onSubmit = vi.fn(() => Promise.resolve());
     render(<FeedbackFormSubmission task={task} submission={null} canSubmit onSubmit={onSubmit} />);
-    expect(screen.getByTitle('Feedback for Days 1–2 form').getAttribute('src')).toContain('embedded=true');
+    const frame = screen.getByTitle('Feedback for Days 1–2 form');
+    expect(frame.getAttribute('src')).toContain('embedded=true');
+    const button = screen.getByRole('button', { name: 'I have submitted the form' });
+    // The form has only opened: nothing sent yet.
+    fireEvent.load(frame);
+    expect(button.disabled).toBe(true);
+    // The frame loads the form's next page (sent, or the next section).
+    fireEvent.load(frame);
+    expect(button.disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'I have submitted the form' }));
     expect(onSubmit).toHaveBeenCalledWith({ linkValue: GOOGLE });
+  });
+
+  it('turns the button on once the form was opened in a new tab', () => {
+    render(<FeedbackFormSubmission task={task} submission={null} canSubmit onSubmit={vi.fn()} />);
+    const button = screen.getByRole('button', { name: 'I have submitted the form' });
+    expect(button.disabled).toBe(true);
+    fireEvent.click(screen.getByText('Open the form in a new tab'));
+    expect(button.disabled).toBe(false);
   });
 
   it('thanks her once it is in', () => {

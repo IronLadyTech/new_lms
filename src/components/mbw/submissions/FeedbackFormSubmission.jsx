@@ -5,14 +5,22 @@ import { feedbackFormUrl } from '../../../utils/feedbackForms';
 
 /*
  * A feedback task whose form is known (`task.formUrl`): the form itself, inside
- * the lesson, with her details filled in. A form in another site's frame cannot
- * tell this page it was sent, so she confirms with one button, and the task is
- * handed in with the form's address, as the mobile app does.
+ * the lesson, with her details filled in.
+ *
+ * Google and Zoho do not tell another site that a form was sent, and their pages
+ * cannot be read from here. What this page can see is the form's frame loading a
+ * new page: that happens when she sends it (or moves to its next section). So
+ * the button stays off until the form has moved past the page it opened on.
+ * If she opens the form in a new tab instead, nothing here can see it, and the
+ * button turns on once she has opened it.
  */
 export default function FeedbackFormSubmission({ task, submission, canSubmit, onSubmit }) {
   const auth = useContext(AuthContext);
   const profile = auth?.profile || null;
   const [busy, setBusy] = useState(false);
+  const [frameLoads, setFrameLoads] = useState(0);
+  const [openedOutside, setOpenedOutside] = useState(false);
+  const formMoved = frameLoads >= 2 || openedOutside;
   const sent = Boolean(submission?.linkValue || submission?.submittedAt) && !canSubmit;
 
   if (sent) {
@@ -34,16 +42,23 @@ export default function FeedbackFormSubmission({ task, submission, canSubmit, on
         src={embedSrc}
         title={`${task.title} form`}
         loading="lazy"
+        onLoad={() => setFrameLoads((n) => n + 1)}
       />
       <div className="feedback-form__foot">
-        <a className="feedback-form__open" href={openSrc} target="_blank" rel="noreferrer">
+        <a
+          className="feedback-form__open"
+          href={openSrc}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => setOpenedOutside(true)}
+        >
           <ExternalLink size={16} aria-hidden="true" />
           Open the form in a new tab
         </a>
         <button
           type="button"
           className="btn btn-primary"
-          disabled={!canSubmit || busy}
+          disabled={!canSubmit || busy || !formMoved}
           onClick={async () => {
             setBusy(true);
             try {
@@ -57,7 +72,9 @@ export default function FeedbackFormSubmission({ task, submission, canSubmit, on
         </button>
       </div>
       <p className="feedback-form__note">
-        Submit the form first, then tap the button so the task is marked done.
+        {formMoved
+          ? 'Sent the form? Tap the button so the task is marked done.'
+          : 'The button turns on once you have sent the form above.'}
       </p>
     </div>
   );

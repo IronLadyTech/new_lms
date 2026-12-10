@@ -110,7 +110,9 @@ function computeSequentialTaskStates(tasks, submissions, watchProgress) {
       /* Every hand-in, oldest first; an older submission reads as v1. */
       versions: getSubmissionVersions(sub),
       /* Handed in and not yet picked up by a facilitator: the learner may still edit. */
-      canEdit: status === SUBMISSION_STATUS.SUBMITTED && EDITABLE_HAND_INS.has(task.type),
+      // A feedback form is sent to Google / Zoho; there is nothing here to edit.
+      canEdit:
+        status === SUBMISSION_STATUS.SUBMITTED && EDITABLE_HAND_INS.has(task.type) && !task.formUrl,
       prevTaskId: prevTask?.id || null,
       phaseLocked: false,
       lockedBy: null,

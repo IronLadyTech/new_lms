@@ -127,6 +127,12 @@ function SubmissionBody({
   onWatchProgress,
   onWatchMarkComplete,
 }) {
+  if (showSubmittedPreview && task.formUrl) {
+    // A sent feedback form: a thank-you, not the form's address twice.
+    return (
+      <FeedbackFormSubmission task={task} submission={submission} canSubmit={false} onSubmit={onSubmit} />
+    );
+  }
   if (showSubmittedPreview) {
     return (
       <LearnerSubmissionPreview
