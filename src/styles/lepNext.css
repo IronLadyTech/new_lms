@@ -1,0 +1,1190 @@
+/*
+ * LEP in the Home (next) design — /app/lep-next.
+ *
+ * Two parts:
+ *  1. The schedule, the lesson frame and the course-contents column (ln-*),
+ *     drawn here in the Stitch vocabulary: cream ground, white floating cards,
+ *     Inter, the raised red for the one primary action, LEP gold for progress.
+ *  2. The lesson itself is the shared BM100LessonView / BM100TaskContent and the
+ *     submission components. Rather than fork them, `.lep-next` re-points the
+ *     global theme tokens they read at the Stitch ones, then corrects the few
+ *     places where they hard-code a look. Nothing here reaches 100BM, MBW or the
+ *     live /app/lep, none of which render inside `.lep-next`.
+ */
+
+.stitch-home .lep-next {
+  --ln-gold: #f5b301;
+  --ln-gold-ink: #7c5200;
+  --ln-gold-soft: color-mix(in srgb, #f5b301 16%, var(--sh-surface));
+  --ln-line: color-mix(in srgb, var(--sh-ink) 10%, transparent);
+  --ln-line-strong: color-mix(in srgb, var(--sh-ink) 18%, transparent);
+
+  /* The old components' tokens, pointed at the Stitch ones. */
+  --bg: var(--sh-bg);
+  --surface: var(--sh-surface);
+  --surface-2: var(--sh-beige);
+  --border: var(--ln-line-strong);
+  --border-strong: color-mix(in srgb, var(--sh-ink) 32%, transparent);
+  --text: var(--sh-ink);
+  --muted: var(--sh-muted);
+  --font: var(--sh-font);
+  --font-body: var(--sh-font);
+  --font-heading: var(--sh-font);
+  --input-bg: var(--sh-surface);
+  --radius: var(--sh-radius-sm);
+  --radius-md: var(--sh-radius-sm);
+  --radius-lg: var(--sh-radius);
+  --shadow-sm: var(--sh-shadow-sm);
+  --shadow-md: var(--sh-shadow-md);
+  --shadow-lg: var(--sh-shadow-lg);
+
+  display: block;
+  min-width: 0;
+  font-family: var(--sh-font);
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .ln-top {
+  scroll-margin-top: 16px;
+}
+
+/* ---------- Shared pieces ---------- */
+
+.stitch-home .lep-next .ln-card {
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius);
+  box-shadow: var(--sh-shadow-sm);
+  padding: 20px;
+  min-width: 0;
+}
+
+.stitch-home .lep-next .ln-card__head {
+  margin-bottom: 14px;
+}
+
+.stitch-home .lep-next .ln-card__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .ln-card__sub {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .ln-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+.stitch-home .lep-next .ln-btn--primary {
+  background: var(--sh-raise-bg);
+  color: #fff;
+  box-shadow: var(--sh-raise-shadow);
+}
+
+.stitch-home .lep-next .ln-btn--primary:hover {
+  box-shadow: var(--sh-raise-shadow-hover);
+}
+
+.stitch-home .lep-next .ln-btn--primary:active {
+  transform: translateY(1px);
+  box-shadow: var(--sh-raise-shadow-press);
+}
+
+.stitch-home .lep-next .ln-btn--quiet {
+  background: var(--sh-surface);
+  color: var(--sh-ink);
+  border: 1px solid var(--ln-line-strong);
+  padding: 0 16px;
+}
+
+.stitch-home .lep-next .ln-btn--quiet:hover {
+  background: var(--sh-beige);
+}
+
+.stitch-home .lep-next :is(.ln-btn, .ln-back, .ln-row, .ln-sec__head, .ln-search, .ln-icon-btn, .ln-subs__toggle):focus-visible {
+  outline: 2px solid var(--sh-brand);
+  outline-offset: 2px;
+}
+
+.stitch-home .lep-next .ln-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sh-muted);
+  cursor: pointer;
+}
+
+.stitch-home .lep-next .ln-icon-btn:hover {
+  background: var(--sh-beige);
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .ln-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: var(--sh-radius-sm);
+  font-size: 0.875rem;
+}
+
+.stitch-home .lep-next .ln-notice p {
+  margin: 0;
+}
+
+.stitch-home .lep-next .ln-notice--warn {
+  background: var(--ln-gold-soft);
+  border: 1px solid color-mix(in srgb, var(--ln-gold) 45%, transparent);
+  color: var(--sh-ink);
+}
+
+/* ---------- Schedule: where you are ---------- */
+
+.stitch-home .lep-next .ln-hero {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 900px) {
+  .stitch-home .lep-next .ln-hero {
+    grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  }
+}
+
+.stitch-home .lep-next .ln-next {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 24px;
+  border-radius: var(--sh-radius-lg);
+  background: var(--sh-ink);
+  color: #fff;
+  box-shadow: var(--sh-shadow-md);
+  overflow: hidden;
+}
+
+/* The LEP gold, as a band down the card's edge — the programme's colour. */
+.stitch-home .lep-next .ln-next::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: var(--ln-gold);
+}
+
+:root[data-theme='dark'] .stitch-home .lep-next .ln-next {
+  background: #2a2730;
+}
+
+.stitch-home .lep-next .ln-next__label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ln-gold);
+}
+
+.stitch-home .lep-next .ln-next__title {
+  margin: 0;
+  max-width: 34ch;
+  font-size: clamp(1.375rem, 2.4vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: #fff;
+}
+
+.stitch-home .lep-next .ln-next__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 0.875rem;
+  color: rgb(255 255 255 / 0.72);
+}
+
+.stitch-home .lep-next .ln-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border-radius: var(--sh-radius-lg);
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-border);
+  box-shadow: var(--sh-shadow-sm);
+}
+
+.stitch-home .lep-next .ln-progress__figure {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+
+.stitch-home .lep-next .ln-progress__value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stitch-home .lep-next .ln-progress__of {
+  font-size: 0.9375rem;
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .ln-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--sh-beige);
+  overflow: hidden;
+}
+
+.stitch-home .lep-next .ln-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ln-gold);
+  transition: width 0.4s ease;
+}
+
+.stitch-home .lep-next .ln-progress__note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .ln-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 0 14px;
+  border: 1px solid var(--ln-line);
+  border-radius: 999px;
+  background: var(--sh-bg);
+  color: var(--sh-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.stitch-home .lep-next .ln-search span {
+  flex: 1;
+}
+
+.stitch-home .lep-next .ln-search kbd {
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--sh-surface);
+  border: 1px solid var(--ln-line);
+}
+
+.stitch-home .lep-next .ln-search:hover {
+  border-color: var(--ln-line-strong);
+  color: var(--sh-ink);
+}
+
+/* ---------- Schedule: columns ---------- */
+
+.stitch-home .lep-next .ln-cols {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  .stitch-home .lep-next .ln-cols {
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 340px);
+  }
+}
+
+.stitch-home .lep-next .ln-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.stitch-home .lep-next .ln-subs__toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stitch-home .lep-next .ln-subs__toggle:disabled {
+  cursor: default;
+}
+
+.stitch-home .lep-next .ln-subs__toggle .ln-card__title {
+  flex: 1;
+}
+
+.stitch-home .lep-next .ln-subs__count {
+  min-width: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sh-beige);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.stitch-home .lep-next .ln-subs__chev {
+  color: var(--sh-muted);
+  transition: transform 0.2s ease;
+}
+
+.stitch-home .lep-next .ln-subs__chev.is-open {
+  transform: rotate(180deg);
+}
+
+.stitch-home .lep-next .ln-subs__body {
+  margin-top: 12px;
+}
+
+/* Recordings keep their own markup; only the frame is the card's. */
+.stitch-home .lep-next .ln-card--recordings :is(.course-recordings, .card, section) {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* ---------- The journey (sections and lessons) ---------- */
+
+.stitch-home .lep-next .ln-journey {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stitch-home .lep-next .ln-sec {
+  border: 1px solid var(--ln-line);
+  border-radius: var(--sh-radius-sm);
+  background: var(--sh-surface);
+  overflow: hidden;
+}
+
+.stitch-home .lep-next .ln-sec.is-current {
+  border-color: color-mix(in srgb, var(--ln-gold) 60%, transparent);
+}
+
+.stitch-home .lep-next .ln-sec__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stitch-home .lep-next .ln-sec__head:hover {
+  background: color-mix(in srgb, var(--sh-beige) 50%, transparent);
+}
+
+.stitch-home .lep-next .ln-sec__mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stitch-home .lep-next .ln-sec__mark.is-done {
+  background: var(--ln-gold);
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .ln-sec__mark.is-locked {
+  background: var(--sh-beige);
+  color: var(--sh-muted);
+}
+
+/* Open section: a gold ring filled to the share of lessons done. */
+.stitch-home .lep-next .ln-sec__mark.is-open {
+  background: conic-gradient(var(--ln-gold) var(--pct), var(--sh-beige) 0);
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .ln-sec__mark.is-open > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--sh-surface);
+}
+
+.stitch-home .lep-next .ln-sec__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.stitch-home .lep-next .ln-sec__eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ln-gold-ink);
+}
+
+:root[data-theme='dark'] .stitch-home .lep-next .ln-sec__eyebrow {
+  color: var(--ln-gold);
+}
+
+.stitch-home .lep-next .ln-sec__name {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.stitch-home .lep-next .ln-sec__sub {
+  font-size: 0.8125rem;
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .ln-sec.is-locked .ln-sec__name {
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .ln-sec__count {
+  flex: 0 0 auto;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--sh-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stitch-home .lep-next .ln-sec__chev {
+  flex: 0 0 auto;
+  color: var(--sh-muted);
+  transition: transform 0.2s ease;
+}
+
+.stitch-home .lep-next .ln-sec.is-open .ln-sec__chev {
+  transform: rotate(180deg);
+}
+
+.stitch-home .lep-next .ln-sec__body {
+  padding: 0 8px 8px;
+}
+
+.stitch-home .lep-next .ln-sec__lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 8px 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--sh-bg);
+  font-size: 0.875rem;
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .ln-sec__lock p {
+  flex: 1;
+  min-width: 180px;
+  margin: 0;
+}
+
+.stitch-home .lep-next .ln-sec__lock-cta {
+  font-weight: 600;
+  color: var(--primary-text);
+}
+
+.stitch-home .lep-next .ln-sec__empty {
+  margin: 0 8px 8px;
+  font-size: 0.875rem;
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .ln-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stitch-home .lep-next .ln-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.stitch-home .lep-next button.ln-row {
+  cursor: pointer;
+}
+
+.stitch-home .lep-next button.ln-row:hover {
+  background: var(--sh-bg);
+}
+
+.stitch-home .lep-next .ln-row.is-current {
+  background: color-mix(in srgb, var(--sh-brand) 6%, var(--sh-surface));
+}
+
+.stitch-home .lep-next .ln-row.is-active {
+  background: var(--sh-brand-light);
+}
+
+.stitch-home .lep-next .ln-row.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--sh-brand);
+}
+
+.stitch-home .lep-next .ln-row__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--sh-beige);
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .ln-row__icon--done {
+  background: var(--ln-gold-soft);
+  color: var(--ln-gold-ink);
+}
+
+:root[data-theme='dark'] .stitch-home .lep-next .ln-row__icon--done {
+  color: var(--ln-gold);
+}
+
+.stitch-home .lep-next .ln-row__icon--current {
+  background: var(--sh-brand);
+  color: #fff;
+}
+
+.stitch-home .lep-next .ln-row__icon--locked {
+  background: transparent;
+  border: 1px dashed var(--ln-line-strong);
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .ln-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.stitch-home .lep-next .ln-row__title {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.stitch-home .lep-next .ln-row.is-locked .ln-row__title {
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .ln-row__meta {
+  font-size: 0.8125rem;
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .ln-row__alert {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--primary-text);
+}
+
+.stitch-home .lep-next .ln-row__chev {
+  flex: 0 0 auto;
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .ln-chip {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--sh-beige);
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .ln-chip--next {
+  background: var(--sh-brand);
+  color: #fff;
+}
+
+.stitch-home .lep-next .ln-chip--done {
+  background: var(--ln-gold-soft);
+  color: var(--ln-gold-ink);
+}
+
+:root[data-theme='dark'] .stitch-home .lep-next .ln-chip--done {
+  color: var(--ln-gold);
+}
+
+.stitch-home .lep-next :is(.ln-chip--improvement, .ln-chip--rejected) {
+  background: color-mix(in srgb, var(--sh-brand) 12%, var(--sh-surface));
+  color: var(--primary-text);
+}
+
+/* Compact, beside a lesson: tighter rows, no chevrons, the chip only for "Up next". */
+.stitch-home .lep-next .ln-journey--compact {
+  gap: 6px;
+}
+
+.stitch-home .lep-next .ln-journey--compact .ln-sec__head {
+  min-height: 56px;
+  padding: 10px 12px;
+  gap: 10px;
+}
+
+.stitch-home .lep-next .ln-journey--compact .ln-sec__mark {
+  width: 30px;
+  height: 30px;
+  font-size: 0.8125rem;
+}
+
+.stitch-home .lep-next .ln-journey--compact .ln-sec__mark.is-open > span {
+  width: 23px;
+  height: 23px;
+}
+
+.stitch-home .lep-next .ln-journey--compact .ln-sec__name {
+  font-size: 0.9375rem;
+}
+
+.stitch-home .lep-next .ln-journey--compact .ln-row {
+  min-height: 48px;
+  gap: 10px;
+}
+
+.stitch-home .lep-next .ln-journey--compact .ln-row__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.stitch-home .lep-next .ln-journey--compact .ln-row__title {
+  font-size: 0.875rem;
+}
+
+.stitch-home .lep-next .ln-journey--compact .ln-chip:not(.ln-chip--next) {
+  display: none;
+}
+
+/* ---------- Lesson frame ---------- */
+
+.stitch-home .lep-next .ln-lesson__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.stitch-home .lep-next .ln-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--sh-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stitch-home .lep-next .ln-back:hover {
+  background: var(--sh-surface);
+}
+
+.stitch-home .lep-next .ln-lesson__grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.stitch-home .lep-next .ln-lesson.has-rail .ln-lesson__grid {
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 340px);
+}
+
+.stitch-home .lep-next .ln-lesson__main {
+  min-width: 0;
+}
+
+.stitch-home .lep-next .ln-rail {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 128px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius);
+  box-shadow: var(--sh-shadow-sm);
+}
+
+.stitch-home .lep-next .ln-rail__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stitch-home .lep-next .ln-rail__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.stitch-home .lep-next .ln-rail__sub {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: var(--sh-muted);
+}
+
+/* Narrow screens: the contents slide in from the right over the lesson. */
+.stitch-home .lep-next .ln-rail.is-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1001;
+  width: min(380px, 92vw);
+  max-height: none;
+  border-radius: var(--sh-radius) 0 0 var(--sh-radius);
+  box-shadow: var(--sh-shadow-lg);
+  animation: ln-drawer-in 0.22s ease-out;
+}
+
+.stitch-home .lep-next .ln-rail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  border: none;
+  background: rgb(35 31 32 / 0.36);
+  cursor: pointer;
+}
+
+@keyframes ln-drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stitch-home .lep-next .ln-rail.is-drawer {
+    animation: none;
+  }
+
+  .stitch-home .lep-next :is(.ln-bar > i, .ln-sec__chev, .ln-subs__chev, .ln-btn) {
+    transition: none;
+  }
+}
+
+/* ---------- The lesson itself (shared components, restyled here only) ---------- */
+
+.stitch-home .lep-next .mbw-program-lesson-card {
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius-lg);
+  box-shadow: var(--sh-shadow-sm);
+  padding: clamp(16px, 3vw, 28px);
+  min-width: 0;
+}
+
+.stitch-home .lep-next .mbw-task {
+  font-family: var(--sh-font);
+  color: var(--sh-ink);
+}
+
+/* Where the lesson sits: quiet, above the title. */
+.stitch-home .lep-next .lesson-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .lesson-crumb__link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--sh-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.stitch-home .lep-next .lesson-crumb__link:hover {
+  color: var(--sh-ink);
+  text-decoration: underline;
+}
+
+.stitch-home .lep-next .lesson-crumb__here {
+  color: var(--ln-gold-ink);
+  font-weight: 600;
+}
+
+:root[data-theme='dark'] .stitch-home .lep-next .lesson-crumb__here {
+  color: var(--ln-gold);
+}
+
+.stitch-home .lep-next .mbw-task__header--lesson {
+  margin: 0 0 20px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.stitch-home .lep-next .mbw-task__header--lesson h1 {
+  margin: 0 0 10px;
+  font-family: var(--sh-font);
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .lesson-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.stitch-home .lep-next .lesson-meta__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--sh-beige);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .mbw-status-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.stitch-home .lep-next .mbw-status-pill--done {
+  background: var(--ln-gold-soft);
+  color: var(--ln-gold-ink);
+  border-color: transparent;
+}
+
+/*
+ * Panels inside the lesson: outlined sections on the white card, not tinted
+ * cards on a card — the hand-in forms bring their own beige sections, and
+ * beige on cream on white read as three greys.
+ *
+ * The `.mbw-task--lep` selectors in index.css reach (0,4,0) with :not(), so
+ * these carry `.mbw-task.mbw-task--lep` to outrank them rather than !important.
+ */
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__panel {
+  background: var(--sh-surface);
+  border: 1px solid var(--ln-line);
+  border-radius: var(--sh-radius-sm);
+  box-shadow: none;
+  padding: clamp(14px, 2.4vw, 20px);
+}
+
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-task__panel .mbw-task__panel-title {
+  margin: 0 0 8px;
+  font-family: var(--sh-font);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--sh-ink);
+}
+
+/* "Your submission": a heading row, not a grey band across the panel. */
+.stitch-home .lep-next .mbw-task.mbw-task--lep .lesson-work__head {
+  margin: 0 0 16px;
+  padding: 0 0 14px;
+  background: transparent;
+  border-bottom: 1px solid var(--ln-line);
+}
+
+.stitch-home .lep-next .mbw-task.mbw-task--lep .lesson-work__head .mbw-task__panel-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-form-template__section {
+  background: var(--sh-bg);
+  border: 1px solid var(--sh-border-faint);
+  border-radius: var(--sh-radius-sm);
+  box-shadow: none;
+}
+
+.stitch-home .lep-next .mbw-task__desc {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--sh-ink);
+  max-width: 72ch;
+}
+
+.stitch-home .lep-next .mbw-task__tabs {
+  gap: 4px;
+  padding: 4px;
+  border: none;
+  border-radius: 999px;
+  background: var(--sh-beige);
+}
+
+.stitch-home .lep-next .mbw-task__tab {
+  min-height: 40px;
+  border: none;
+  border-radius: 999px;
+  font-family: var(--sh-font);
+  font-weight: 600;
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next .mbw-task__tab.is-active {
+  background: var(--sh-surface);
+  color: var(--sh-ink);
+  box-shadow: var(--sh-shadow-sm);
+}
+
+/* Video and reading: the media gets the card's rounding. */
+.stitch-home .lep-next :is(.lesson-video, .lesson-document-stage, video) {
+  border-radius: var(--sh-radius-sm);
+  overflow: hidden;
+}
+
+/* Controls in every hand-in: one button language. */
+.stitch-home .lep-next .btn {
+  min-height: 44px;
+  border-radius: 999px;
+  font-family: var(--sh-font);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.stitch-home .lep-next .btn-primary {
+  background: var(--sh-raise-bg);
+  color: #fff;
+  box-shadow: var(--sh-raise-shadow);
+}
+
+.stitch-home .lep-next .btn-primary:hover:not(:disabled) {
+  background: var(--sh-raise-bg);
+  box-shadow: var(--sh-raise-shadow-hover);
+}
+
+.stitch-home .lep-next .btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: var(--sh-raise-shadow-press);
+}
+
+.stitch-home .lep-next .btn-outline {
+  background: var(--sh-surface);
+  border: 1px solid var(--ln-line-strong);
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .btn-outline:hover:not(:disabled) {
+  background: var(--sh-beige);
+  border-color: var(--ln-line-strong);
+}
+
+.stitch-home .lep-next :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea, select) {
+  border-radius: 10px;
+  font-family: var(--sh-font);
+}
+
+.stitch-home .lep-next :is(input, textarea, select):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--sh-brand) 55%, transparent);
+  outline-offset: 1px;
+}
+
+.stitch-home .lep-next .alert {
+  border-radius: var(--sh-radius-sm);
+}
+
+/* Footer: previous and next lessons as two quiet cards. */
+.stitch-home .lep-next .mbw-lesson-nav {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ln-line);
+  background: transparent;
+  box-shadow: none;
+}
+
+.stitch-home .lep-next .mbw-lesson-nav--sticky {
+  position: static;
+}
+
+.stitch-home .lep-next .mbw-lesson-nav__actions .btn {
+  width: auto;
+}
+
+.stitch-home .lep-next .mbw-lesson-complete {
+  border-radius: var(--sh-radius-sm);
+  background: var(--ln-gold-soft);
+  border: 1px solid color-mix(in srgb, var(--ln-gold) 40%, transparent);
+  color: var(--sh-ink);
+}
+
+.stitch-home .lep-next .mbw-lesson-complete__icon {
+  color: var(--ln-gold-ink);
+}
+
+.stitch-home .lep-next .mbw-lesson-nav__locked {
+  border-radius: var(--sh-radius-sm);
+  background: var(--sh-bg);
+  border: 1px dashed var(--ln-line-strong);
+}
+
+/* The skeleton and the locked panels sit on the cream, not in the old dark page. */
+.stitch-home .lep-next :is(.guest-locked, .program-locked) {
+  border-radius: var(--sh-radius-lg);
+}
+
+/* The sticky Submit row: frosted white over the form, not a beige band. */
+.stitch-home .lep-next .mbw-task.mbw-task--lep .mbw-submission__actions {
+  background: color-mix(in srgb, var(--sh-surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--ln-line);
+  border-radius: 0 0 var(--sh-radius-sm) var(--sh-radius-sm);
+}
+
+/* File pickers: the browser's grey button, in the page's button language. */
+.stitch-home .lep-next input[type='file'] {
+  font-family: var(--sh-font);
+  font-size: 0.875rem;
+  color: var(--sh-muted);
+}
+
+.stitch-home .lep-next input[type='file']::file-selector-button {
+  min-height: 40px;
+  margin-right: 12px;
+  padding: 0 16px;
+  border: 1px solid var(--ln-line-strong);
+  border-radius: 999px;
+  background: var(--sh-surface);
+  color: var(--sh-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stitch-home .lep-next input[type='file']::file-selector-button:hover {
+  background: var(--sh-beige);
+}
+
+.stitch-home .lep-next :is(.ln-back, .ln-lesson__outline) {
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .stitch-home .lep-next .mbw-program-lesson-card {
+    margin: 0 -4px;
+    border-radius: var(--sh-radius);
+  }
+
+  .stitch-home .lep-next .ln-next,
+  .stitch-home .lep-next .ln-progress {
+    padding: 20px;
+  }
+}

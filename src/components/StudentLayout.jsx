@@ -36,6 +36,7 @@ export default function StudentLayout() {
     '/support',
     '/design/brand-script',
     '/design/core-story',
+    '/lep-next',
   ];
   const isStitchPreview = STITCH_ROUTES.some((r) => location.pathname.includes(r));
   const showAdminLink = isAdminRole(role) && !isGuest;

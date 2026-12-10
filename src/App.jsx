@@ -22,6 +22,7 @@ const CourseDetail = lazy(() => import('./pages/student/CourseDetail'));
 const MBWPage = lazy(() => import('./pages/student/MBWPage'));
 const BM100Page = lazy(() => import('./pages/student/BM100Page'));
 const LEPPage = lazy(() => import('./pages/student/LEPPage'));
+const LEPNextPage = lazy(() => import('./pages/student/LEPNextPage'));
 const Calendar = lazy(() => import('./pages/student/Calendar'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const SuperAdminDashboard = lazy(() => import('./pages/superadmin/SuperAdminDashboard'));
@@ -115,6 +116,8 @@ export default function App() {
           <Route path="mbw" element={<MBWPage />} />
           <Route path="100bm" element={<BM100Page />} />
           <Route path="lep" element={<LEPPage />} />
+          {/* The LEP schedule and lessons in the Home (next) design, beside the live page. */}
+          <Route path="lep-next" element={<LEPNextPage />} />
           <Route path="design/brand-script" element={<StitchBrandScriptPreviewPage />} />
           <Route path="design/core-story" element={<StitchCoreStoryPreviewPage />} />
         </Route>
