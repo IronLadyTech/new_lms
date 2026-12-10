@@ -821,102 +821,30 @@
   color: #b3141a;
 }
 
-/* Compact, beside a lesson: a flat outline, not cards inside a card. Phases
-   are rows split by hairlines; the open phase lists its lessons under it. */
+/* Compact, beside a lesson. */
 .stitch-home .lep-next .ln-journey--compact {
-  gap: 0;
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-sec,
-.stitch-home .lep-next .ln-journey--compact .ln-sec.is-open:not(.is-locked),
-.stitch-home .lep-next .ln-journey--compact .ln-sec.is-locked {
-  border: none;
-  border-bottom: 1px solid var(--ln-line);
-  border-radius: 0;
-  background: transparent;
-  overflow: visible;
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-sec:last-child {
-  border-bottom: none;
+  gap: 8px;
 }
 
 .stitch-home .lep-next .ln-journey--compact .ln-sec__head,
 .stitch-home .lep-next .ln-journey--compact .ln-sec.is-open:not(.is-locked) .ln-sec__head {
-  min-height: 56px;
-  padding: 10px 4px;
-  gap: 12px;
-  border-radius: 10px;
+  min-height: 52px;
+  padding: 12px;
+  gap: 10px;
 }
 
-.stitch-home .lep-next .ln-journey--compact .ln-sec__head:hover {
-  background: var(--ln-page);
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-dot {
-  width: 24px;
-  height: 24px;
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-dot svg {
-  width: 14px;
-  height: 14px;
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-sec__name,
 .stitch-home .lep-next .ln-journey--compact .ln-sec.is-open:not(.is-locked) .ln-sec__name {
-  font-family: var(--sh-font);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-/* "Complete · 6 of 6" as plain meta, not a red all-caps eyebrow. */
-.stitch-home .lep-next .ln-journey--compact .ln-sec__status {
-  order: 2;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ln-teal-mid);
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-sec__name {
-  order: 1;
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-sec__sub {
-  order: 3;
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-sec.is-open:not(.is-locked) .ln-sec__sub {
-  display: none;
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-sec__count {
-  font-size: 0.75rem;
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-sec.is-locked .ln-sec__head {
-  opacity: 1;
+  font-size: 1.125rem;
 }
 
 .stitch-home .lep-next .ln-journey--compact .ln-sec__body {
-  padding: 0 0 10px 15px;
-}
-
-/* Lessons hang off a thin line from the phase dot. */
-.stitch-home .lep-next .ln-journey--compact .ln-rows {
-  padding-left: 13px;
-  border-left: 2px solid var(--ln-line);
+  padding: 0 12px 6px;
 }
 
 .stitch-home .lep-next .ln-journey--compact .ln-row {
-  min-height: 48px;
-  padding: 8px 8px;
+  min-height: 50px;
+  padding: 9px 4px;
   gap: 10px;
-  border-bottom: none;
-  border-radius: 10px;
 }
 
 .stitch-home .lep-next .ln-journey--compact .ln-row__title {
@@ -924,17 +852,16 @@
 }
 
 .stitch-home .lep-next .ln-journey--compact .ln-row.is-active {
-  margin: 0;
-  width: 100%;
-  padding-left: 8px;
-  padding-right: 8px;
+  margin: 0 -8px;
+  padding-left: 12px;
+  padding-right: 12px;
+  width: calc(100% + 16px);
+  border-radius: 12px;
   background: color-mix(in srgb, var(--ln-teal-light) 12%, var(--sh-surface));
-  box-shadow: inset 3px 0 0 var(--ln-teal);
 }
 
 .stitch-home .lep-next .ln-journey--compact .ln-row.is-active .ln-row__title {
   color: var(--ln-teal);
-  font-weight: 700;
 }
 
 /* ---------- Lesson frame ---------- */
@@ -979,7 +906,9 @@
 }
 
 .stitch-home .lep-next .ln-lesson.has-rail .ln-lesson__grid {
-  grid-template-columns: minmax(0, 1fr) clamp(290px, 26vw, 340px);
+  /* The outline gets room for a lesson name on one line; the lesson keeps the
+     rest (its text is capped at a reading width anyway). */
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 400px);
 }
 
 .stitch-home .lep-next .ln-lesson__main {
@@ -991,27 +920,33 @@
   top: 16px;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 128px);
+  /* Once stuck it fills the area under the top bar (~70px) with 16px above
+     and below; any taller and the page pushes it up under the top bar. */
+  max-height: calc(100vh - 104px);
   overflow: hidden;
+  padding: 16px 0 0;
   background: var(--sh-surface);
   border: 1px solid var(--ln-line);
   border-radius: 20px;
 }
 
-/* The title and progress stay put; only the outline scrolls. */
+/* Title stays put; only the phases scroll, so none is cut in half at the top. */
 .stitch-home .lep-next .ln-rail__head {
   display: flex;
+  flex: 0 0 auto;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  flex: 0 0 auto;
-  padding: 18px 18px 14px;
-  border-bottom: 1px solid var(--ln-line);
+  margin-bottom: 0;
+  padding: 0 16px 12px;
 }
 
-.stitch-home .lep-next .ln-rail__head > div {
-  flex: 1;
-  min-width: 0;
+.stitch-home .lep-next .ln-rail__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 16px;
 }
 
 .stitch-home .lep-next .ln-rail__title {
@@ -1025,40 +960,6 @@
   margin: 2px 0 0;
   font-size: 0.8125rem;
   color: var(--ln-meta);
-}
-
-.stitch-home .lep-next .ln-rail__bar {
-  height: 4px;
-  margin-top: 10px;
-  border-radius: 999px;
-  background: var(--ln-fill);
-  overflow: hidden;
-}
-
-.stitch-home .lep-next .ln-rail__bar > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--ln-red);
-}
-
-.stitch-home .lep-next .ln-rail__list {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 6px 12px 12px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ln-dash) transparent;
-}
-
-.stitch-home .lep-next .ln-rail__list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.stitch-home .lep-next .ln-rail__list::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: var(--ln-dash);
 }
 
 .stitch-home .lep-next .ln-rail.is-drawer {
@@ -1731,8 +1632,4 @@
   font-size: 1rem;
   line-height: 1.65;
   color: var(--ln-body);
-}
-
-.stitch-home .lep-next .ln-journey--compact .ln-rows > li + li {
-  border-top: none;
 }

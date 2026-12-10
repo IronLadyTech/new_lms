@@ -194,7 +194,7 @@ export default function LepJourney({
                   <span className="ln-sec__sub">{[eyebrow, when].filter(Boolean).join(' · ')}</span>
                 )}
               </span>
-              {!open && !locked ? (
+              {!open && !locked && !compact ? (
                 <span className="ln-sec__count">
                   {p.done}/{total}
                 </span>

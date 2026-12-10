@@ -408,13 +408,6 @@ export default function LEPNextPage() {
                         <p className="ln-rail__sub">
                           {lessonsDone} of {mergedTaskStates.length} lessons done
                         </p>
-                        <div className="ln-rail__bar" aria-hidden="true">
-                          <span
-                            style={{
-                              width: `${mergedTaskStates.length ? Math.round((lessonsDone / mergedTaskStates.length) * 100) : 0}%`,
-                            }}
-                          />
-                        </div>
                       </div>
                       <button
                         type="button"
