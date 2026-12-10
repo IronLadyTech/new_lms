@@ -23577,3 +23577,10 @@ html:has(.mbw-program-page--lep) {
 .mbw-program-page.mbw-program-page--lep .mbw-task--lep .lesson-work__head {
   background: var(--il-teal-pale);
 }
+
+/* An earlier answer that was only checklist ticks, in one line. */
+.earlier-version-note {
+  margin: 0 0 var(--space-md, 1rem);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}

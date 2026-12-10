@@ -139,6 +139,28 @@ describe('an answer sent before the task became a table', () => {
   });
 });
 
+describe('an earlier answer that was only checklist ticks', () => {
+  const ticks = {
+    status: 'submitted',
+    checkedItems: ['I have read the responding tactics'],
+    submittedAt: '2026-11-18T14:03:00.000Z',
+  };
+  const converted = () => task('agame-beliefs', { previousType: 'checklist' });
+
+  it('shows one line, not the ticks, once it is sent', () => {
+    render(<EditableTemplate task={converted()} submission={ticks} canSubmit={false} onSave={vi.fn()} />);
+    expect(screen.queryByText('I have read the responding tactics')).toBeNull();
+    expect(screen.getByText('You completed the earlier version of this task on 18 Nov 2026.')).toBeTruthy();
+  });
+
+  it('shows the line above the new worksheet while editing', () => {
+    render(<EditableTemplate task={converted()} submission={ticks} canSubmit onSave={vi.fn()} />);
+    expect(screen.queryByText('I have read the responding tactics')).toBeNull();
+    expect(screen.queryByText('Your earlier answer')).toBeNull();
+    expect(screen.getByText(/earlier version of this task/)).toBeTruthy();
+  });
+});
+
 describe('what a reviewer sees', () => {
   it('shows the rows written and drops the spare ones', () => {
     render(
