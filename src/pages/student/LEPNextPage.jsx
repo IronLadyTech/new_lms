@@ -408,6 +408,13 @@ export default function LEPNextPage() {
                         <p className="ln-rail__sub">
                           {lessonsDone} of {mergedTaskStates.length} lessons done
                         </p>
+                        <div className="ln-rail__bar" aria-hidden="true">
+                          <span
+                            style={{
+                              width: `${mergedTaskStates.length ? Math.round((lessonsDone / mergedTaskStates.length) * 100) : 0}%`,
+                            }}
+                          />
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -418,6 +425,7 @@ export default function LEPNextPage() {
                         <X size={18} aria-hidden />
                       </button>
                     </div>
+                    <div className="ln-rail__list">
                     <LepJourney
                       compact
                       sectionProgress={sectionProgress}
@@ -430,6 +438,7 @@ export default function LEPNextPage() {
                       nextTaskId={nextTaskId}
                       onSelectLesson={openTask}
                     />
+                    </div>
                   </aside>
                 )}
                 {railDrawer && outlineOpen && (

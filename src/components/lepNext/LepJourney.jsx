@@ -139,7 +139,7 @@ export default function LepJourney({
   useEffect(() => {
     if (!compact || !activeTaskId || !rootRef.current) return;
     const row = rootRef.current.querySelector(`[data-lesson-id="${CSS.escape(activeTaskId)}"]`);
-    const column = rootRef.current.closest('.ln-rail');
+    const column = rootRef.current.closest('.ln-rail__list, .ln-rail');
     if (!row || !column) return;
     const rowBox = row.getBoundingClientRect();
     const colBox = column.getBoundingClientRect();
@@ -194,7 +194,7 @@ export default function LepJourney({
                   <span className="ln-sec__sub">{[eyebrow, when].filter(Boolean).join(' · ')}</span>
                 )}
               </span>
-              {!open && !locked && !compact ? (
+              {!open && !locked ? (
                 <span className="ln-sec__count">
                   {p.done}/{total}
                 </span>
