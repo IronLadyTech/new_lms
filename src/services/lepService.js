@@ -61,6 +61,22 @@ export async function fetchFirestoreTasks() {
   }
 }
 
+/*
+ * A watch lesson (static task with `minWatchSeconds`) stays one in the LMS even
+ * though the shared lep_tasks catalogue — which the app also reads — still
+ * lists it as a checklist. Title, copy and order still come from Firestore.
+ */
+export function keepWatchLesson(staticTask, merged) {
+  if (!staticTask?.minWatchSeconds) return merged;
+  const { checklistItems: _dropped, ...rest } = merged;
+  return {
+    ...rest,
+    type: staticTask.type,
+    minWatchSeconds: staticTask.minWatchSeconds,
+    requiresWatch: true,
+  };
+}
+
 export async function getTasks() {
   const staticTasks = getStaticTasks();
   const remote = await fetchFirestoreTasks();
@@ -68,7 +84,7 @@ export async function getTasks() {
   // Merge so a partial Firestore catalog cannot hide static lessons from CX review.
   const byId = new Map(staticTasks.map((t) => [t.id, t]));
   remote.forEach((t) => {
-    byId.set(t.id, { ...(byId.get(t.id) || {}), ...t, id: t.id });
+    byId.set(t.id, keepWatchLesson(byId.get(t.id), { ...(byId.get(t.id) || {}), ...t, id: t.id }));
   });
   return [...byId.values()].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
