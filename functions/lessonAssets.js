@@ -62,6 +62,12 @@ LESSON_ASSETS['lep-day3-brand-roadmap'] = {
   requiresPaid: true,
   url: 'https://iron-lady.s3.ap-south-1.amazonaws.com/videos/Building+and+using+the+Differentiated+Brand+_+0.5%25+League+Roadmap.mp4',
 };
+// Same 44-second clip the app plays for this lesson; her mentor list opens after it.
+LESSON_ASSETS['lep-day3-mentors'] = {
+  program: 'lep',
+  requiresPaid: true,
+  url: 'https://www.youtube.com/watch?v=9S6F0jrgHAs',
+};
 LESSON_ASSETS['lep-day3-max-value'] = {
   program: 'lep',
   requiresPaid: true,

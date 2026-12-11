@@ -463,7 +463,9 @@ export const LEP_STATIC_TASKS = [
     week: 'Day 3',
     title: 'Finding and Working with Mentors',
     type: TASK_TYPES.TEXT,
-    requiresWatch: false,
+    /* Watch the session clip (served by getLessonAsset) before the mentor list opens. */
+    minWatchSeconds: LEP_MIN_WATCH_SECONDS,
+    requiresWatch: true,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,

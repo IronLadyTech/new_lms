@@ -90,8 +90,11 @@ function computeSequentialTaskStates(tasks, submissions, watchProgress) {
       status = SUBMISSION_STATUS.UNLOCKED;
     }
 
-    const watched =
-      !task.requiresWatch ||
+    // A minimum-watch lesson's video comes from the server (no videoUrl here),
+    // so only the saved watch time can say it has been watched.
+    const watched = task.minWatchSeconds
+      ? (watchProgress[task.id] ?? sub?.watchProgress ?? 0) >= 1 || Boolean(sub?.watchCompleted)
+      : !task.requiresWatch ||
       !task.videoUrl ||
       (watchProgress[task.id] ?? sub?.watchProgress ?? 0) >= LEP_WATCH_THRESHOLD ||
       sub?.watchCompleted;

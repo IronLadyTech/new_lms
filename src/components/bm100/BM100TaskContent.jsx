@@ -146,7 +146,10 @@ function SubmissionBody({
 
   return (
     <>
-      {!watched && task.requiresWatch && task.videoUrl && (
+      {!watched && task.requiresWatch && task.minWatchSeconds ? (
+        <p className="mbw-task__hint">Watch the video above first. Your answer opens once you have.</p>
+      ) : null}
+      {!watched && task.requiresWatch && task.videoUrl && !task.minWatchSeconds && (
         <p className="mbw-task__hint">Watch at least 90% of the video to unlock the form below.</p>
       )}
       {task.type === TASK_TYPES.WATCH_ONLY && <WatchOnly task={task} submission={submission} />}
@@ -704,7 +707,8 @@ export default function BM100TaskContent({
           lessonMedia
         )}
 
-        {!locked && !showVideo && task.requiresWatch && !watched && (
+        {/* Only once the server has answered: during the lookup this was a way past the video. */}
+        {!locked && !showVideo && !lessonAsset.loading && task.requiresWatch && !watched && (
           <p className="mbw-task__no-video">
             <button type="button" className="btn btn-outline btn-sm" onClick={handleWatchComplete}>
               Continue without video
