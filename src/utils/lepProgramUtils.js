@@ -52,7 +52,10 @@ export function isPreparationComplete(taskStates) {
   if (!taskStates?.length) return false;
   const prepTasks = taskStates.filter((ts) => ts.task.phase === LEP_PREPARATION_SECTION_ID);
   if (!prepTasks.length) return false;
-  return prepTasks.every((ts) => ts.task.optional || submissionUnlocksNext(ts.status));
+  /* The B-HAG and profile-details steps are asked for, never a lock (see useLepTaskEngine). */
+  return prepTasks.every(
+    (ts) => ts.task.optional || ts.task.profileStep || submissionUnlocksNext(ts.status)
+  );
 }
 
 function sectionComplete(sectionId, sectionProgress) {
@@ -90,6 +93,13 @@ export function computeSectionProgress(taskStates, profile = null) {
         (ts) => ts.task.optional || submissionUnlocksNext(ts.status) || ts.isComplete
       ).length;
       const total = sectionTasks.length;
+      const requiredDone = sectionTasks.every(
+        (ts) =>
+          ts.task.optional ||
+          ts.task.profileStep ||
+          submissionUnlocksNext(ts.status) ||
+          ts.isComplete
+      );
       const unlocked = resolveGate(section.gate, progress, taskStates, profile);
 
       let status = LEP_SECTION_STATUS.LOCKED;
@@ -101,7 +111,7 @@ export function computeSectionProgress(taskStates, profile = null) {
         status = LEP_SECTION_STATUS.IN_PROGRESS;
       }
 
-      progress[section.id] = { done, total, status, unlocked };
+      progress[section.id] = { done, total, status, unlocked, requiredDone };
       return;
     }
 
@@ -125,7 +135,10 @@ export function getUnlockedPhaseIds(taskStates, profile = null) {
 
 export function getCurrentSectionId(sectionProgress) {
   const prep = sectionProgress[LEP_PREPARATION_SECTION_ID];
-  if (prep && prep.status !== LEP_SECTION_STATUS.DONE) return LEP_PREPARATION_SECTION_ID;
+  // An empty B-HAG or profile step alone does not keep her on Pre-Program.
+  if (prep && prep.status !== LEP_SECTION_STATUS.DONE && !prep.requiredDone) {
+    return LEP_PREPARATION_SECTION_ID;
+  }
 
   for (const section of LEP_PROGRAM_SECTIONS) {
     if (section.id === LEP_PREPARATION_SECTION_ID) continue;
@@ -229,6 +242,7 @@ export function getTaskTypeIcon(type) {
  */
 export function getTaskDurationHint(task) {
   if (QUIZ_FOR_TASK[task.id]) return 'Quiz';
+  if (task.profileStep) return 'Form';
   if (task.type === TASK_TYPES.WATCH_ONLY) return 'Video';
   if (task.type === TASK_TYPES.RECURRING_POST) return `${task.postsPerWeek || 1}/week`;
   if (task.type === TASK_TYPES.FILE_UPLOAD) return 'Upload';

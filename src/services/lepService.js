@@ -79,7 +79,10 @@ const LMS_DEFINED_TASK_IDS = new Set([
 export function keepWatchLesson(staticTask, merged) {
   if (!staticTask) return merged;
   const defined =
-    staticTask.minWatchSeconds || staticTask.templateId || LMS_DEFINED_TASK_IDS.has(staticTask.id);
+    staticTask.minWatchSeconds ||
+    staticTask.templateId ||
+    staticTask.profileStep ||
+    LMS_DEFINED_TASK_IDS.has(staticTask.id);
   if (!defined) return merged;
   const { checklistItems: _dropped, ...rest } = merged;
   const out = {
@@ -128,7 +131,16 @@ export async function getSubmission(userId, taskId) {
  * Template and Samples"; Firestore may still list it, so it is dropped here,
  * and a resume she uploaded on it counts on the new lesson (as in the app).
  */
-export const RETIRED_TASK_IDS = new Set(['lep-resume-prepare', 'lep-photo-nsdc']);
+/*
+ * Gone from the learner's list. Their submissions stay: the CX photo export still
+ * reads lep-photo-day1, and a CoDeSeF sheet filled before Day 1 is still stored.
+ */
+export const RETIRED_TASK_IDS = new Set([
+  'lep-resume-prepare',
+  'lep-photo-nsdc',
+  'lep-photo-day1',
+  'lep-prep-codesef-sheet',
+]);
 const MERGED_TASK_IDS = { 'lep-resume-prepare': 'lep-resume-template-study' };
 
 export function mergeRetiredSubmissions(map) {

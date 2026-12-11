@@ -14,6 +14,7 @@ import {
   currentWeekLabel,
 } from '../services/lepService';
 import { getUnlockedPhaseIds } from '../utils/lepProgramUtils';
+import { isProfileStepDone } from '../utils/lepProfileSteps';
 import {
   canLearnerResubmit,
   submissionUnlocksNext,
@@ -70,17 +71,33 @@ function isDateUnlocked(unlockDate) {
   return today >= d;
 }
 
+/*
+ * The B-HAG and profile-details steps are done when her profile has them
+ * (wherever she filled them in), and they never hold back a later lesson: a
+ * learner already past Pre-Program must not be locked out by a new step.
+ */
+function profileStepSubmission(task, sub, profile) {
+  if (!task.profileStep) return sub;
+  if (isProfileStepDone(task.profileStep, profile)) {
+    return { ...(sub || {}), taskId: task.id, status: SUBMISSION_STATUS.COMPLETED, fromProfile: true };
+  }
+  return sub ? { ...sub, status: SUBMISSION_STATUS.UNLOCKED } : sub;
+}
+
 /** Pass 1: sequential + date unlock only. */
-function computeSequentialTaskStates(tasks, submissions, watchProgress) {
+function computeSequentialTaskStates(tasks, submissions, watchProgress, profile = null) {
   return tasks.map((task, index) => {
-    const sub = submissions[task.id];
+    const sub = profileStepSubmission(task, submissions[task.id], profile);
     const prevTask = index > 0 ? tasks[index - 1] : null;
-    const prevSub = prevTask ? submissions[prevTask.id] : null;
+    const prevSub = prevTask ? profileStepSubmission(prevTask, submissions[prevTask.id], profile) : null;
 
     let status = sub?.status || SUBMISSION_STATUS.LOCKED;
 
     const prevComplete =
-      index === 0 || (prevTask && (prevTask.optional || submissionUnlocksNext(prevSub?.status)));
+      index === 0 ||
+      task.profileStep ||
+      (prevTask &&
+        (prevTask.optional || prevTask.profileStep || submissionUnlocksNext(prevSub?.status)));
 
     const dateOk = isDateUnlocked(task.unlockDate);
 
@@ -153,7 +170,7 @@ function applyPhaseGates(sequentialStates, profile) {
 }
 
 function computeTaskStates(tasks, submissions, watchProgress, profile) {
-  const sequential = computeSequentialTaskStates(tasks, submissions, watchProgress);
+  const sequential = computeSequentialTaskStates(tasks, submissions, watchProgress, profile);
   return applyPhaseGates(sequential, profile);
 }
 

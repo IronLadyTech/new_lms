@@ -114,55 +114,43 @@ export const LEP_STATIC_TASKS = [
     uploadKind: 'file',
   },
 
+  /*
+   * Pre-Program is the app's three steps: B-HAG, profile details, NSDC
+   * (screens/lep/CourseCurriculum LEP_PREP_ROWS). The first two are saved on
+   * her profile, not as a submission, and count as done when the profile has
+   * them (utils/lepProfileSteps), so a goal set in the app shows done here too.
+   * They never lock a later lesson. The CoDeSeF sheet is worked on Day 2; the
+   * photo is not asked for, as in the app.
+   */
   {
-    /*
-     * The CoDeSeF sheet is filled before the programme opens and worked again on
-     * Day 2 — the outline lists it in both places. Separate ids, because they
-     * are separate submissions.
-     */
-    id: 'lep-prep-codesef-sheet',
+    id: 'lep-prep-bhag',
     order: 1,
     phase: 'pre-program',
-    week: 'Prep',
-    title: 'Fill the CoDeSeF Sheet',
-    /* The same four-step sheet as Day 2, filled in on the page. Was an upload. */
-    type: TASK_TYPES.EDITABLE_TEMPLATE,
-    templateId: 'codesef',
-    previousType: TASK_TYPES.FILE_UPLOAD,
+    week: 'Before Day 1',
+    title: 'Update your B-HAG',
+    type: TASK_TYPES.TEXT,
+    profileStep: 'bhag',
     requiresWatch: false,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
     description:
-      'Fill in your CoDeSeF sheet before Day 1. Work through the four steps in order — each one builds on the step above it.',
-    /* Page 1 of the handout explains CoDeSeF; pages 2–3 are the activity below. */
-    readingDocument: {
-      label: 'What CoDeSeF is',
-      url: T('codesef-guidelines-template.pdf'),
-      pages: [1],
-    },
-    resourceLinks: [
-      { label: 'CoDeSeF Guidelines and Template', url: T('codesef-guidelines-template.pdf') },
-    ],
-    uploadSubmitLabel: 'Submit CoDeSeF sheet',
+      'Your B-HAG is your Big Hairy Audacious Goal for the next three months: the goal big enough to scare you. Write it in one sentence. We use it across LEP.',
   },
   {
-    id: 'lep-photo-day1',
-    order: 5,
+    id: 'lep-prep-profile',
+    order: 2,
     phase: 'pre-program',
     week: 'Before Day 1',
-    title: 'Your photograph before Day 1',
-    type: TASK_TYPES.FILE_UPLOAD,
+    title: 'Complete your profile details',
+    type: TASK_TYPES.TEXT,
+    profileStep: 'details',
     requiresWatch: false,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
     description:
-      'Upload one clear, recent photo of yourself: face fully visible, good light, plain background. It is used for your batch profile before Day 1.',
-    accept: '.jpg,.jpeg,.png,.heic,.webp',
-    uploadKind: 'photo',
-    uploadPickLabel: 'Choose your photo',
-    uploadSubmitLabel: 'Upload my photo',
+      'Add your current city, your field of work and your years of experience, so we can connect you with nearby mentors and peers.',
   },
   {
     id: 'lep-prep-nsdc',

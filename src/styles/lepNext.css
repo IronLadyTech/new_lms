@@ -1720,3 +1720,22 @@
 .promises-readonly > div { display: grid; grid-template-columns: 160px 1fr; gap: 12px; }
 .promises-readonly dt { color: var(--ln-meta, #5a574f); }
 .promises-readonly dd { margin: 0; }
+
+/* Pre-Program B-HAG and profile details (saved to her profile) */
+.profile-step { display: grid; gap: 14px; }
+.profile-step textarea {
+  font: inherit; font-weight: 400; padding: 12px; border: 1px solid var(--ln-dash, #d5d1c3);
+  border-radius: 12px; background: #fff; resize: vertical; min-height: 96px; color: var(--ln-body, #4a463d);
+}
+.profile-step textarea:focus-visible { outline: 2px solid var(--ln-teal-light, #3d8f9a); outline-offset: 1px; }
+.profile-step .promises__field small { font-weight: 400; }
+.profile-step--done { justify-items: start; }
+.profile-step--done .promises-readonly { width: 100%; }
+.profile-step__bhag {
+  margin: 0; padding: 4px 0 4px 16px; border-left: 3px solid var(--ln-teal, #113744);
+  font-family: var(--ln-display, Georgia, serif); font-size: 1.125rem; line-height: 1.5; color: var(--ln-teal, #113744);
+}
+.profile-step__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.profile-step__actions .btn { min-height: 44px; }
+.profile-step__fields { display: grid; gap: 16px; max-width: 420px; }
+.profile-step .promises__field select { height: 44px; }

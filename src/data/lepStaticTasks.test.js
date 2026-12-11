@@ -122,7 +122,6 @@ describe('LEP worksheets are filled in on the page', () => {
    * the PDF stays as the resource beside it.
    */
   const WORKSHEETS = {
-    'lep-prep-codesef-sheet': ['codesef', TASK_TYPES.FILE_UPLOAD],
     'lep-day1-beliefs': ['agame-beliefs', TASK_TYPES.TEXT],
     'lep-day2-relationships': ['key-relationships', TASK_TYPES.TEXT],
     'lep-day2-purpose-peg': ['purpose-peg', TASK_TYPES.TEXT],
@@ -187,7 +186,6 @@ describe('LEP reading material is read in the lesson player', () => {
     'lep-day4-roadmap-sample': 'league-roadmap-sample.pdf',
     'lep-day5-instructions': 'shameless-pitch-instructions.pdf',
     'lep-day6-guiding-stars': 'guiding-stars.pdf',
-    'lep-prep-codesef-sheet': 'codesef-guidelines-template.pdf',
     'lep-day2-codesef': 'codesef-guidelines-template.pdf',
   };
   const byId = (id) => LEP_STATIC_TASKS.find((t) => t.id === id);
@@ -207,7 +205,6 @@ describe('LEP reading material is read in the lesson player', () => {
   });
 
   it('shows only page 1 of the CoDeSeF handout; the pages after it are the activity', () => {
-    expect(byId('lep-prep-codesef-sheet').readingDocument.pages).toEqual([1]);
     expect(byId('lep-day2-codesef').readingDocument.pages).toEqual([1]);
   });
 

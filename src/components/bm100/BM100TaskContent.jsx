@@ -15,6 +15,7 @@ import PromisesAgreementForm, {
   PROMISES_AGREEMENT_TEMPLATE_ID,
 } from '../lepNext/PromisesAgreementForm';
 import LepQuiz from '../lepNext/LepQuiz';
+import LepProfileStepForm from '../lepNext/LepProfileStepForm';
 import { QUIZ_FOR_TASK } from '../../data/lepQuizzes';
 import BM100TextSubmission from './submissions/BM100TextSubmission';
 import LinkSubmission from '../mbw/submissions/LinkSubmission';
@@ -140,7 +141,9 @@ function SubmissionBody({
   }
   // The Promises form and the quizzes show their own finished state, as in the app.
   const ownsDoneState =
-    task.templateId === PROMISES_AGREEMENT_TEMPLATE_ID || Boolean(QUIZ_FOR_TASK[task.id]);
+    task.templateId === PROMISES_AGREEMENT_TEMPLATE_ID ||
+    Boolean(QUIZ_FOR_TASK[task.id]) ||
+    Boolean(task.profileStep);
   if (showSubmittedPreview && !ownsDoneState) {
     return (
       <LearnerSubmissionPreview
@@ -161,7 +164,8 @@ function SubmissionBody({
         <p className="mbw-task__hint">Watch at least 90% of the video to unlock the form below.</p>
       )}
       {task.type === TASK_TYPES.WATCH_ONLY && <WatchOnly task={task} submission={submission} />}
-      {task.type === TASK_TYPES.TEXT && QUIZ_FOR_TASK[task.id] && (
+      {task.profileStep ? <LepProfileStepForm key={task.id} task={task} /> : null}
+      {task.type === TASK_TYPES.TEXT && !task.profileStep && QUIZ_FOR_TASK[task.id] && (
         <LepQuiz
           key={task.id}
           quizId={QUIZ_FOR_TASK[task.id]}
@@ -170,7 +174,7 @@ function SubmissionBody({
           onSubmit={onSubmit}
         />
       )}
-      {task.type === TASK_TYPES.TEXT && !QUIZ_FOR_TASK[task.id] && (
+      {task.type === TASK_TYPES.TEXT && !task.profileStep && !QUIZ_FOR_TASK[task.id] && (
         <BM100TextSubmission
           key={task.id}
           task={task}
@@ -588,7 +592,11 @@ export default function BM100TaskContent({
    * asks of the learner, and when the work went in. 100BM passes nothing.
    */
   const TypeIcon = taskTypeIcon(program.utils.getTaskTypeIcon?.(task.type));
-  const actionLabel = QUIZ_FOR_TASK[task.id] ? 'Quiz' : taskActionLabel(task.type);
+  const actionLabel = QUIZ_FOR_TASK[task.id]
+    ? 'Quiz'
+    : task.profileStep
+      ? 'Form'
+      : taskActionLabel(task.type);
   const workSubmittedLabel = lessonContext ? submittedLabel(submission, versionCount) : '';
   const lessonCrumb = lessonContext ? (
     <nav className="lesson-crumb" aria-label="Lesson location">

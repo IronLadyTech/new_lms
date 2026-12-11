@@ -88,8 +88,8 @@ describe('each phase holds what the outline lists', () => {
   // Week 1, Mentors and the Jobseekers Bootcamp sit in Week 3.
   it('01 Pre-Program Preparation', () => {
     expect(inPhase('pre-program')).toEqual([
-      'Fill the CoDeSeF Sheet',
-      'Your photograph before Day 1',
+      'Update your B-HAG',
+      'Complete your profile details',
       'Complete NSDC Registration',
     ]);
   });
@@ -222,16 +222,12 @@ describe('nothing a learner has submitted against is stranded', () => {
   });
 
   it('gives the new tasks ids of their own', () => {
-    for (const id of ['lep-prep-codesef-sheet', 'lep-prep-nsdc', 'lep-challenge-1']) {
+    for (const id of ['lep-prep-bhag', 'lep-prep-profile', 'lep-prep-nsdc', 'lep-challenge-1']) {
       expect(
         LEP_STATIC_TASKS.some((t) => t.id === id),
         `${id} missing`
       ).toBe(true);
     }
-    // The pre-programme sheet is not the Day 2 exercise wearing the same key.
-    expect(LEP_STATIC_TASKS.find((t) => t.id === 'lep-prep-codesef-sheet').phase).toBe(
-      'pre-program'
-    );
     expect(LEP_STATIC_TASKS.find((t) => t.id === 'lep-day2-codesef').phase).toBe('day-2');
   });
 });
