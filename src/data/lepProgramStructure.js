@@ -39,7 +39,7 @@ export const LEP_PROGRAM_SECTIONS = [
      */
     id: 'pre-program',
     title: 'Pre-Program Preparation',
-    subtitle: '3 lessons · before Day 1',
+    subtitle: '2 lessons · before Day 1',
     usesTaskEngine: true,
     gate: null,
   },
@@ -75,7 +75,7 @@ export const LEP_PROGRAM_SECTIONS = [
      */
     id: 'week-1',
     title: 'Week 1 — Consolidation and Closure',
-    subtitle: '5 lessons · Week 1',
+    subtitle: '6 lessons · Week 1',
     usesTaskEngine: true,
     gate: {
       type: LEP_GATE_TYPES.SEQUENCE,
@@ -87,7 +87,7 @@ export const LEP_PROGRAM_SECTIONS = [
   {
     id: 'week-2',
     title: 'Week 2 — Profile, Resume and Pitch',
-    subtitle: '14 lessons · Week 2',
+    subtitle: '12 lessons · Week 2',
     usesTaskEngine: true,
     gate: {
       type: LEP_GATE_TYPES.SEQUENCE,
@@ -99,7 +99,7 @@ export const LEP_PROGRAM_SECTIONS = [
   {
     id: 'week-3',
     title: 'Week 3 — Progress Review and Guiding Stars',
-    subtitle: '5 lessons · Week 3',
+    subtitle: '7 lessons · Week 3',
     usesTaskEngine: true,
     gate: {
       type: LEP_GATE_TYPES.SEQUENCE,

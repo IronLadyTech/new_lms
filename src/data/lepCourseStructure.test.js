@@ -84,9 +84,10 @@ describe('the phases follow the outline', () => {
 });
 
 describe('each phase holds what the outline lists', () => {
+  // Sections and order follow the app's LEP course list: the VIA Survey opens
+  // Week 1, Mentors and the Jobseekers Bootcamp sit in Week 3.
   it('01 Pre-Program Preparation', () => {
     expect(inPhase('pre-program')).toEqual([
-      'Complete your VIA Survey and Submit your 3 Photographs',
       'Fill the CoDeSeF Sheet',
       'Complete NSDC Registration',
     ]);
@@ -107,6 +108,7 @@ describe('each phase holds what the outline lists', () => {
 
   it('05 Week 1 carries Strength Based Excellence, its form and its challenge', () => {
     expect(inPhase('week-1')).toEqual([
+      'Complete your VIA Survey and Submit your 3 Photographs',
       '0.5% League Roadmap — worked sample',
       'Your 0.5% League Roadmap',
       'Feedback — Differentiated Brand Statement',
@@ -115,13 +117,12 @@ describe('each phase holds what the outline lists', () => {
     ]);
   });
 
-  it('06 Week 2 opens with the five videos, then resume, then the pitch', () => {
+  it('06 Week 2 opens with the four videos, then resume, then the pitch', () => {
     const week2 = inPhase('week-2');
-    expect(week2.slice(0, 5)).toEqual([
+    expect(week2.slice(0, 4)).toEqual([
       '27 Principles',
       'Practising the 5 Rituals',
       'Differentiated Brand and the 0.5% League Roadmap',
-      'Finding and Working with Mentors',
       'Getting Maximum Value from LEP',
     ]);
     expect(week2).toContain('Build your LinkedIn Profile');
@@ -131,6 +132,8 @@ describe('each phase holds what the outline lists', () => {
   it('07 Week 3 leads with the Progress Review', () => {
     expect(inPhase('week-3')[0]).toBe('Progress Review');
     expect(inPhase('week-3')).toContain('Guiding Stars');
+    expect(inPhase('week-3')).toContain('Finding and Working with Mentors');
+    expect(inPhase('week-3')).toContain('Jobseekers Bootcamp');
   });
 
   it('08 Week 4 is graduation', () => {

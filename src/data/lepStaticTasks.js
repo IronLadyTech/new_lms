@@ -34,6 +34,7 @@ const T = (p) => `/templates/lep/${p}`;
  */
 export const LEP_MIN_WATCH_SECONDS = 10 * 60;
 
+/* Sections and order follow the app's LEP course list (constants/programCourseSlice.js). */
 export const LEP_STATIC_TASKS = [
   /* ---------------------------------------------------------- Orientation */
   {
@@ -105,9 +106,9 @@ export const LEP_STATIC_TASKS = [
   /* ------------------------------------------------- Pre-Program Prep */
   {
     id: 'lep-via-survey',
-    order: 0,
-    phase: 'pre-program',
-    week: 'Prep',
+    order: 395,
+    phase: 'week-1',
+    week: 'Week 1',
     title: 'Complete your VIA Survey and Submit your 3 Photographs',
     type: TASK_TYPES.FILE_UPLOAD,
     requiresWatch: false,
@@ -156,9 +157,9 @@ export const LEP_STATIC_TASKS = [
   },
   {
     id: 'lep-prep-nsdc',
-    order: 2,
+    order: 6,
     phase: 'pre-program',
-    week: 'Prep',
+    week: 'Before Day 1',
     title: 'Complete NSDC Registration',
     type: TASK_TYPES.LINK,
     requiresWatch: false,
@@ -458,9 +459,9 @@ export const LEP_STATIC_TASKS = [
   },
   {
     id: 'lep-day3-mentors',
-    order: 503,
-    phase: 'week-2',
-    week: 'Day 3',
+    order: 603,
+    phase: 'week-3',
+    week: 'Week 3',
     title: 'Finding and Working with Mentors',
     type: TASK_TYPES.TEXT,
     /* Watch the session clip (served by getLessonAsset) before the mentor list opens. */
@@ -592,9 +593,9 @@ export const LEP_STATIC_TASKS = [
   },
   {
     id: 'lep-resume-bootcamp',
-    order: 507,
-    phase: 'week-2',
-    week: 'Week 2',
+    order: 604,
+    phase: 'week-3',
+    week: 'Week 3',
     title: 'Jobseekers Bootcamp',
     type: TASK_TYPES.WATCH_ONLY,
     minWatchSeconds: LEP_MIN_WATCH_SECONDS,
