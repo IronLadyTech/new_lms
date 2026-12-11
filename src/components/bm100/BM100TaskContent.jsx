@@ -11,6 +11,11 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import WatchGatedVideo from '../mbw/WatchGatedVideo';
+import PromisesAgreementForm, {
+  PROMISES_AGREEMENT_TEMPLATE_ID,
+} from '../lepNext/PromisesAgreementForm';
+import LepQuiz from '../lepNext/LepQuiz';
+import { QUIZ_FOR_TASK } from '../../data/lepQuizzes';
 import BM100TextSubmission from './submissions/BM100TextSubmission';
 import LinkSubmission from '../mbw/submissions/LinkSubmission';
 import FeedbackFormSubmission from '../mbw/submissions/FeedbackFormSubmission';
@@ -133,7 +138,10 @@ function SubmissionBody({
       <FeedbackFormSubmission task={task} submission={submission} canSubmit={false} onSubmit={onSubmit} />
     );
   }
-  if (showSubmittedPreview) {
+  // The Promises form and the quizzes show their own finished state, as in the app.
+  const ownsDoneState =
+    task.templateId === PROMISES_AGREEMENT_TEMPLATE_ID || Boolean(QUIZ_FOR_TASK[task.id]);
+  if (showSubmittedPreview && !ownsDoneState) {
     return (
       <LearnerSubmissionPreview
         submission={submission}
@@ -153,7 +161,16 @@ function SubmissionBody({
         <p className="mbw-task__hint">Watch at least 90% of the video to unlock the form below.</p>
       )}
       {task.type === TASK_TYPES.WATCH_ONLY && <WatchOnly task={task} submission={submission} />}
-      {task.type === TASK_TYPES.TEXT && (
+      {task.type === TASK_TYPES.TEXT && QUIZ_FOR_TASK[task.id] && (
+        <LepQuiz
+          key={task.id}
+          quizId={QUIZ_FOR_TASK[task.id]}
+          doneText={submission?.textValue || ''}
+          canSubmit={canSubmit}
+          onSubmit={onSubmit}
+        />
+      )}
+      {task.type === TASK_TYPES.TEXT && !QUIZ_FOR_TASK[task.id] && (
         <BM100TextSubmission
           key={task.id}
           task={task}
@@ -188,6 +205,24 @@ function SubmissionBody({
         />
       )}
       {task.type === TASK_TYPES.EDITABLE_TEMPLATE &&
+        task.templateId === PROMISES_AGREEMENT_TEMPLATE_ID &&
+        (!canSubmit && !submission?.templateData && !submission?.form && submission?.submittedAt ? (
+          <p className="earlier-version-note">
+            You completed the earlier version of this task (the checklist) on{' '}
+            {new Date(submission.submittedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}.
+          </p>
+        ) : (
+          <PromisesAgreementForm
+            key={task.id}
+            task={task}
+            submission={submission}
+            userId={userId}
+            canSubmit={canSubmit}
+            onSave={onSaveTemplate}
+          />
+        ))}
+      {task.type === TASK_TYPES.EDITABLE_TEMPLATE &&
+        task.templateId !== PROMISES_AGREEMENT_TEMPLATE_ID &&
         /*
          * LEP shows a handed-in worksheet as what was sent, until the learner
          * chooses to edit it: the same worksheet, locked, so the task keeps its
@@ -553,7 +588,7 @@ export default function BM100TaskContent({
    * asks of the learner, and when the work went in. 100BM passes nothing.
    */
   const TypeIcon = taskTypeIcon(program.utils.getTaskTypeIcon?.(task.type));
-  const actionLabel = taskActionLabel(task.type);
+  const actionLabel = QUIZ_FOR_TASK[task.id] ? 'Quiz' : taskActionLabel(task.type);
   const workSubmittedLabel = lessonContext ? submittedLabel(submission, versionCount) : '';
   const lessonCrumb = lessonContext ? (
     <nav className="lesson-crumb" aria-label="Lesson location">

@@ -145,9 +145,11 @@ describe('LEP worksheets are filled in on the page', () => {
     });
   });
 
-  it('keeps the worksheet PDF as a resource', () => {
+  it('keeps the worksheet PDF to hand, in the lesson or as a resource', () => {
+    // As in the app, most worksheets now open their PDF inside the lesson.
     Object.keys(WORKSHEETS).forEach((id) => {
-      expect(byId(id).resourceLinks?.length, id).toBeGreaterThan(0);
+      const t = byId(id);
+      expect(Boolean(t.readingDocument?.url || t.resourceLinks?.length), id).toBe(true);
     });
   });
 
@@ -160,7 +162,11 @@ describe('LEP worksheets are filled in on the page', () => {
 
   it('names a registered template on every editable LEP task', () => {
     const missing = LEP_STATIC_TASKS.filter(
-      (t) => t.type === TASK_TYPES.EDITABLE_TEMPLATE && !getFormTemplate(t.templateId)
+      (t) =>
+        t.type === TASK_TYPES.EDITABLE_TEMPLATE &&
+        // Promises and Agreements has its own form (lepNext/PromisesAgreementForm).
+        t.templateId !== 'promises-agreement' &&
+        !getFormTemplate(t.templateId)
     ).map((t) => `${t.id}: ${t.templateId}`);
     expect(missing).toEqual([]);
   });
@@ -168,7 +174,7 @@ describe('LEP worksheets are filled in on the page', () => {
   it('leaves the uploads that are not worksheets as uploads', () => {
     // The VIA report comes from an outside site, a resume is a document for
     // employers, and the Day 1 and Day 2 assignments have no questions on file.
-    ['lep-via-survey', 'lep-resume-prepare', 'lep-day1-assignment', 'lep-day2-assignment'].forEach(
+    ['lep-via-survey', 'lep-resume-template-study', 'lep-day1-assignment', 'lep-day2-assignment'].forEach(
       (id) => expect(byId(id).type, id).toBe(TASK_TYPES.FILE_UPLOAD)
     );
   });
@@ -178,7 +184,6 @@ describe('LEP reading material is read in the lesson player', () => {
   const READING = {
     'lep-orientation-framework': 'lep-program-framework.pdf',
     'lep-orientation-access': 'program-access-essentials.pdf',
-    'lep-day1-assignment': 'standard-affirmations.pdf',
     'lep-day4-roadmap-sample': 'league-roadmap-sample.pdf',
     'lep-day5-instructions': 'shameless-pitch-instructions.pdf',
     'lep-day6-guiding-stars': 'guiding-stars.pdf',

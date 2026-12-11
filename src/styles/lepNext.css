@@ -1657,3 +1657,66 @@
     max-height: calc(100vh - 104px);
   }
 }
+
+/* ---------- Quiz (as the app's QuizView) ---------- */
+.lep-quiz { display: grid; gap: 12px; }
+.lep-quiz__count { margin: 0; color: var(--ln-meta, #5a574f); font-size: 0.875rem; }
+.lep-quiz__question { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lep-quiz__question legend {
+  font-weight: 600; color: var(--ln-teal, #113744); font-size: 1.0625rem; line-height: 1.45; margin-bottom: 8px;
+}
+.lep-quiz__option {
+  display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 10px 14px;
+  border: 1px solid var(--ln-line, #eae8dc); border-radius: 12px; background: #fff; cursor: pointer;
+  line-height: 1.4;
+}
+.lep-quiz__option input { margin-top: 3px; accent-color: var(--ln-teal, #113744); }
+.lep-quiz__option.is-picked { border-color: var(--ln-teal-mid, #1a5c66); background: #eef5f5; }
+.lep-quiz__option:focus-within { outline: 2px solid var(--ln-teal-light, #3d8f9a); outline-offset: 2px; }
+.lep-quiz__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.lep-quiz__result { border-radius: 16px; padding: 16px 18px; background: var(--ln-pink, #f8d6d4); }
+.lep-quiz__result.is-passed { background: #e6f3ea; }
+.lep-quiz__result p { margin: 4px 0 0; }
+.lep-quiz__score {
+  font-family: var(--ln-display, Georgia, serif); font-size: 2rem; margin: 0 !important;
+  color: var(--ln-red, #ed1d24);
+}
+.lep-quiz__result.is-passed .lep-quiz__score { color: #1f7a3f; }
+.lep-quiz__missed { border: 1px solid var(--ln-line, #eae8dc); border-radius: 12px; padding: 12px 14px; background: #fff; }
+.lep-quiz__missed p { margin: 0; }
+.lep-quiz__missed-q { font-weight: 600; color: var(--ln-teal, #113744); }
+.lep-quiz__missed-a { color: #1f7a3f; margin-top: 6px !important; }
+.lep-quiz--passed { border-radius: 16px; padding: 16px 18px; background: #e6f3ea; display: grid; gap: 8px; justify-items: start; }
+.lep-quiz__passed-title { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; color: #1f7a3f; }
+.lep-quiz__passed-text { margin: 0; }
+
+/* ---------- Promises and Agreements (as the app's form) ---------- */
+.promises { display: grid; gap: 20px; }
+.promises__step { display: grid; gap: 10px; }
+.promises__step h3 { margin: 0; font-family: var(--ln-display, Georgia, serif); color: var(--ln-teal, #113744); font-size: 1.125rem; }
+.promises__scroll {
+  max-height: 360px; overflow: auto; border: 1px solid var(--ln-line, #eae8dc); border-radius: 14px;
+  padding: 14px 18px; background: #fff; line-height: 1.55;
+}
+.promises__scroll:focus-visible { outline: 2px solid var(--ln-teal-light, #3d8f9a); outline-offset: 2px; }
+.promises__text h4 { margin: 14px 0 6px; color: var(--ln-teal, #113744); }
+.promises__text ol { padding-left: 1.25rem; display: grid; gap: 6px; }
+.promises__grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.promises__field { display: grid; gap: 6px; font-weight: 600; color: var(--ln-teal, #113744); font-size: 0.9375rem; }
+.promises__field input, .promises__field select {
+  min-height: 44px; border: 1px solid var(--ln-dash, #d5d1c3); border-radius: 12px; padding: 0 12px;
+  font: inherit; font-weight: 400; color: var(--ln-body, #4a463d); background: #fff;
+}
+.promises__label { font-weight: 600; color: var(--ln-teal, #113744); }
+.promises__signature { display: grid; gap: 6px; justify-items: start; }
+.promises__signature p { margin: 0; }
+.promises__signature-img { max-width: 260px; max-height: 120px; border: 1px solid var(--ln-line, #eae8dc); border-radius: 10px; background: #fff; padding: 6px; }
+.promises__pick { position: relative; cursor: pointer; }
+.promises__pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.promises__agree { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; line-height: 1.45; cursor: pointer; }
+.promises__agree input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--ln-teal, #113744); }
+.promises__error { margin: 0; color: #b3261e; }
+.promises-readonly { display: grid; gap: 8px; margin: 0; }
+.promises-readonly > div { display: grid; grid-template-columns: 160px 1fr; gap: 12px; }
+.promises-readonly dt { color: var(--ln-meta, #5a574f); }
+.promises-readonly dd { margin: 0; }

@@ -190,6 +190,15 @@ export default function LearnerSubmissionPreview({ submission, task, userId, pro
           </div>
         )}
 
+      {!submission.templateData && submission.form && typeof submission.form === 'object' && (
+        <div className="cx-review-block">
+          <h3 className="cx-review-block__title">Template</h3>
+          <TemplateReadOnly
+            templateData={{ templateId: task?.templateId, fields: submission.form }}
+            task={task}
+          />
+        </div>
+      )}
       {submission.templateData &&
         (submission.templateData.rows || submission.templateData.fields) && (
           <div className="cx-review-block">

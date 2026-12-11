@@ -23704,3 +23704,9 @@ html:has(.mbw-program-page--lep) {
   font-size: var(--text-sm);
   color: var(--text);
 }
+
+/* LEP Promises and Agreements, read-only (learner preview and CX review). */
+.promises-readonly { display: grid; gap: 8px; margin: 0; }
+.promises-readonly > div { display: grid; grid-template-columns: minmax(120px, 160px) 1fr; gap: 12px; }
+.promises-readonly dd { margin: 0; overflow-wrap: anywhere; }
+.promises-readonly .promises__signature-img { max-width: 260px; max-height: 120px; background: #fff; }

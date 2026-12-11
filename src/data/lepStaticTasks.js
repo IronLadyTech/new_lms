@@ -49,16 +49,12 @@ export const LEP_STATIC_TASKS = [
     unlockDate: null,
     reviewRequired: false,
     description:
-      'Read the programme framework and confirm you know how the four weeks are structured.',
+      'Read the Leadership Essentials Program document and confirm you understand the framework.',
     readingDocument: {
       label: 'Leadership Essentials Program Information',
-      url: T('lep-program-framework.pdf'),
+      url: '/templates/lep/lep-program-framework.pdf',
     },
-    checklistItems: [
-      'I have read the programme framework',
-      'I know which days are live sessions',
-      'I know what is expected of me each week',
-    ],
+    checklistItems: ['I have understood the program framework'],
   },
   {
     id: 'lep-orientation-access',
@@ -74,13 +70,9 @@ export const LEP_STATIC_TASKS = [
     description: 'Set up your access so nothing blocks you on Day 1.',
     readingDocument: {
       label: 'Program Access Essentials',
-      url: T('program-access-essentials.pdf'),
+      url: '/templates/lep/program-access-essentials.pdf',
     },
-    checklistItems: [
-      'I can sign in to the programme',
-      'I have joined the community group',
-      'I have the session joining details',
-    ],
+    checklistItems: ['I have read Program Access Essentials and completed what it asks'],
   },
   {
     id: 'lep-orientation-schedule',
@@ -98,8 +90,7 @@ export const LEP_STATIC_TASKS = [
      * live on the calendar, which is why this points there rather than
      * shipping a second, staler copy of the same information.
      */
-    description: 'Check your batch dates on the calendar and block them out.',
-    resourceLinks: [{ label: 'Your batch calendar', url: '/app/calendar' }],
+    description: 'Read your batch schedule and block every live session in your own calendar.',
     checklistItems: ['I have blocked out all session dates in my own calendar'],
   },
 
@@ -109,7 +100,7 @@ export const LEP_STATIC_TASKS = [
     order: 395,
     phase: 'week-1',
     week: 'Week 1',
-    title: 'Complete your VIA Survey and Submit your 3 Photographs',
+    title: 'Complete your VIA Survey',
     type: TASK_TYPES.FILE_UPLOAD,
     requiresWatch: false,
     videoUrl: '',
@@ -156,20 +147,43 @@ export const LEP_STATIC_TASKS = [
     uploadSubmitLabel: 'Submit CoDeSeF sheet',
   },
   {
+    id: 'lep-photo-day1',
+    order: 5,
+    phase: 'pre-program',
+    week: 'Before Day 1',
+    title: 'Your photograph before Day 1',
+    type: TASK_TYPES.FILE_UPLOAD,
+    requiresWatch: false,
+    videoUrl: '',
+    unlockDate: null,
+    reviewRequired: false,
+    description:
+      'Upload one clear, recent photo of yourself: face fully visible, good light, plain background. It is used for your batch profile before Day 1.',
+    accept: '.jpg,.jpeg,.png,.heic,.webp',
+    uploadKind: 'photo',
+    uploadPickLabel: 'Choose your photo',
+    uploadSubmitLabel: 'Upload my photo',
+  },
+  {
     id: 'lep-prep-nsdc',
     order: 6,
     phase: 'pre-program',
     week: 'Before Day 1',
     title: 'Complete NSDC Registration',
-    type: TASK_TYPES.LINK,
+    type: TASK_TYPES.CHECKLIST,
     requiresWatch: false,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    /* No registration URL in the outline, so none is invented here — the link
-       belongs in `resourceLinks` once Iron Lady supplies it. */
-    description: 'Complete your NSDC registration and submit the confirmation link.',
-    uploadSubmitLabel: 'Submit registration link',
+    description:
+      'Our program is conducted in collaboration with the National Skill Development Corporation (NSDC), a government-backed initiative that supports skill development across India. A one-time registration on the NSDC portal is mandatory for all participants: it makes your participation officially recognised and aligned with national standards.',
+    checklistItems: [
+      'I registered on Skill India Digital and completed my KYC with Aadhaar OTP',
+      'After logging in, I clicked Show interest and submitted the Universal form',
+    ],
+    resourceLinks: [
+      { label: 'Register on Skill India Digital', url: 'https://www.skillindiadigital.gov.in' },
+    ],
   },
 
   /* --------------------------------------- Day 1 — Personal Transformation */
@@ -179,13 +193,15 @@ export const LEP_STATIC_TASKS = [
     phase: 'day-1',
     week: 'Day 1',
     title: 'Promises and Agreements',
-    type: TASK_TYPES.CHECKLIST,
+    type: TASK_TYPES.EDITABLE_TEMPLATE,
     requiresWatch: false,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Read the promises and agreements for the programme and sign them.',
-    checklistItems: ['I have read and signed the promises and agreements'],
+    /* The agreement text is in the form itself (no PDF on the site). */
+    description:
+      'Read the Promises and Agreements below, then add your details and signature and submit before Day 1.',
+    templateId: 'promises-agreement',
   },
   {
     id: 'lep-day1-beliefs',
@@ -202,9 +218,10 @@ export const LEP_STATIC_TASKS = [
     reviewRequired: false,
     description:
       'Work through the beliefs questionnaire and answer every question. This is what enables you to play your A-Game.',
-    resourceLinks: [
-      { label: 'A-Game Beliefs Questionnaire', url: T('a-game-beliefs-questionnaire.pdf') },
-    ],
+    readingDocument: {
+      label: 'A-Game Beliefs Questionnaire',
+      url: '/templates/lep/a-game-beliefs-questionnaire.pdf',
+    },
     uploadSubmitLabel: 'Submit your answers',
   },
   {
@@ -222,7 +239,7 @@ export const LEP_STATIC_TASKS = [
     reviewRequired: false,
     description:
       'Fill in your A-Game table for today: the moments you were at your best, and the moments you were not.',
-    resourceLinks: [{ label: 'A-Game Table Template', url: T('a-game-table.pdf') }],
+    readingDocument: { label: 'A-Game Table Template', url: '/templates/lep/a-game-table.pdf' },
     uploadSubmitLabel: 'Submit A-Game table',
   },
   {
@@ -244,8 +261,8 @@ export const LEP_STATIC_TASKS = [
     unlockDate: null,
     reviewRequired: false,
     description:
-      'Complete your ERRC table below — what you will Eliminate, Reduce, Raise and Create. Fill every block before submitting.',
-    resourceLinks: [{ label: 'ERRC Template', url: T('errc-template.pdf') }],
+      'Complete your Week 1 ERRC handbook table below. Fill the rows you are working on before submitting.',
+    readingDocument: { label: 'ERRC Table Template', url: '/templates/lep/errc-template.pdf' },
     uploadSubmitLabel: 'Submit ERRC table',
   },
   {
@@ -267,7 +284,10 @@ export const LEP_STATIC_TASKS = [
     reviewRequired: false,
     description:
       'Read each question, close your eyes and ask it of yourself, then open your eyes and write your answer. Work through all five in the same way before writing your statement.',
-    resourceLinks: [{ label: 'Crucibles of Leadership', url: T('crucibles-of-leadership.pdf') }],
+    readingDocument: {
+      label: 'Crucibles of Leadership',
+      url: '/templates/lep/crucibles-of-leadership.pdf',
+    },
     uploadSubmitLabel: 'Submit crucible statement',
   },
   {
@@ -283,10 +303,6 @@ export const LEP_STATIC_TASKS = [
     reviewRequired: true,
     description:
       'Download the Day 1 assignment, answer all questions and upload your completed work.',
-    readingDocument: {
-      label: 'Affirmations — Sense of Internal Confidence',
-      url: T('standard-affirmations.pdf'),
-    },
     accept: '.pdf,.doc,.docx',
     uploadSubmitLabel: 'Submit Day 1 assignment',
     uploadKind: 'file',
@@ -311,14 +327,12 @@ export const LEP_STATIC_TASKS = [
     reviewRequired: false,
     description:
       'Iron Lady’s technique for strategising towards your BHAG. Work through the four steps in order — each one builds on the step above it.',
+    /* Page 1 of the handout explains CoDeSeF; pages 2–3 are the activity below. */
     readingDocument: {
       label: 'What CoDeSeF is',
       url: T('codesef-guidelines-template.pdf'),
       pages: [1],
     },
-    resourceLinks: [
-      { label: 'CoDeSeF Guidelines and Template', url: T('codesef-guidelines-template.pdf') },
-    ],
     uploadSubmitLabel: 'Submit CoDeSeF',
   },
   {
@@ -336,9 +350,10 @@ export const LEP_STATIC_TASKS = [
     reviewRequired: false,
     description:
       'For each situation, mark whether you respond or react. The total shows your pattern.',
-    resourceLinks: [
-      { label: 'Respond vs React questionnaire', url: T('powerful-responding-tactics.pdf') },
-    ],
+    readingDocument: {
+      label: 'Respond vs React questionnaire',
+      url: '/templates/lep/powerful-responding-tactics.pdf',
+    },
     uploadSubmitLabel: 'Submit your answers',
   },
   {
@@ -355,9 +370,10 @@ export const LEP_STATIC_TASKS = [
     unlockDate: null,
     reviewRequired: false,
     description: 'Identify your key relationships and how you will strengthen each one.',
-    resourceLinks: [
-      { label: 'Maximise Key Relationships', url: T('maximise-key-relationships.pdf') },
-    ],
+    readingDocument: {
+      label: 'Maximise Key Relationships',
+      url: '/templates/lep/maximise-key-relationships.pdf',
+    },
     uploadSubmitLabel: 'Submit your relationship map',
   },
   {
@@ -374,9 +390,9 @@ export const LEP_STATIC_TASKS = [
     unlockDate: null,
     reviewRequired: false,
     description: 'Complete your Purpose Peg table. The samples show the level of detail expected.',
+    readingDocument: { label: 'Purpose Peg Table', url: '/templates/lep/purpose-peg-table.pdf' },
     resourceLinks: [
-      { label: 'Purpose Peg Table', url: T('purpose-peg-table.pdf') },
-      { label: 'Purpose Peg Samples', url: T('purpose-peg-samples.pdf') },
+      { label: 'Purpose Peg Samples', url: '/templates/lep/purpose-peg-samples.pdf' },
     ],
     uploadSubmitLabel: 'Submit Purpose Peg table',
   },
@@ -391,7 +407,8 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: true,
-    description: 'Complete every item below, then upload your work.',
+    description:
+      'Complete all eight Day 2 assignments (acknowledgements, mirror affirmation, powerful requests, purpose, ritual, relationships, CoDeSeF) and upload your work.',
     /* The Day 2 list lives here (and in the app): there is no hosted PDF of it. */
     brief: {
       title: 'Day 2 assignments',
@@ -485,7 +502,7 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Know what the programme offers beyond the sessions and how to use it.',
+    description: 'Know what the program offers beyond the sessions and how to use it.',
   },
   {
     id: 'lep-day3-feedback',
@@ -498,9 +515,10 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Tell us how Days 1 and 2 went. The form takes a few minutes.',
+    description: 'Share your feedback on the first three days.',
     /* Same form as the app; shown inside the lesson, her details filled in. */
-    formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSdznJWqprFRmTjYOovjixhjC-9rilL4mB0eaK0StjpmYLTlzQ/viewform',
+    formUrl:
+      'https://docs.google.com/forms/d/e/1FAIpQLSdznJWqprFRmTjYOovjixhjC-9rilL4mB0eaK0StjpmYLTlzQ/viewform',
     uploadSubmitLabel: 'Submit feedback link',
   },
 
@@ -519,7 +537,7 @@ export const LEP_STATIC_TASKS = [
     description: 'Study the worked sample before building your own roadmap.',
     readingDocument: {
       label: 'Differentiated Strength — worked sample',
-      url: T('league-roadmap-sample.pdf'),
+      url: '/templates/lep/league-roadmap-sample.pdf',
     },
     checklistItems: ['I have studied the sample roadmap'],
   },
@@ -538,7 +556,10 @@ export const LEP_STATIC_TASKS = [
     reviewRequired: true,
     description:
       'Build your own 0.5% League roadmap. The worked sample shows the level of detail expected.',
-    resourceLinks: [{ label: '0.5% League Roadmap Sample', url: T('league-roadmap-sample.pdf') }],
+    readingDocument: {
+      label: '0.5% League Roadmap — worked sample',
+      url: '/templates/lep/league-roadmap-sample.pdf',
+    },
     uploadSubmitLabel: 'Submit your roadmap',
   },
   {
@@ -552,10 +573,25 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Tell us how the Differentiated Brand Statement session went.',
+    description: 'Share your feedback on Day 4.',
     /* Same form as the app; shown inside the lesson, her details filled in. */
     formUrl: 'https://survey.iamironlady.com/zs/RtDwZ3',
     uploadSubmitLabel: 'Submit feedback link',
+  },
+  {
+    id: 'lep-brand-statement',
+    order: 403,
+    phase: 'week-1',
+    week: 'Week 1',
+    title: 'Your Differentiated Brand Statement',
+    type: TASK_TYPES.TEXT,
+    requiresWatch: false,
+    videoUrl: '',
+    unlockDate: null,
+    reviewRequired: false,
+    description:
+      'After the Differentiated Brand session, write your brand statement in one or two lines: who you serve, what you are known for, and what makes you different. Needed for your certificate.',
+    placeholder: 'e.g. I help growing companies turn ideas into revenue, known for…',
   },
 
   /* ------------------------------------- Build your Profile / Resume */
@@ -570,7 +606,8 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Rebuild your LinkedIn profile, then share the link to it.',
+    description:
+      'Watch the LinkedIn session by Ms Divya, update your LinkedIn profile, then paste your profile link here.',
     uploadSubmitLabel: 'Submit LinkedIn URL',
   },
   {
@@ -579,17 +616,17 @@ export const LEP_STATIC_TASKS = [
     phase: 'week-2',
     week: 'Week 2',
     title: 'Resume Template and Samples',
-    type: TASK_TYPES.WATCH_ONLY,
+    type: TASK_TYPES.FILE_UPLOAD,
     minWatchSeconds: LEP_MIN_WATCH_SECONDS,
     requiresWatch: true,
     videoUrl: '',
     unlockDate: null,
-    reviewRequired: false,
-    description: 'Study the Iron Lady resume format before writing your own.',
-    resourceLinks: [
-      { label: 'Sample Resume Template', url: T('resume-template.pdf') },
-      { label: 'Iron Lady Resume Template', url: '/templates/Iron Lady Resume Template.doc' },
-    ],
+    reviewRequired: true,
+    description: 'Watch the session video, then write your resume and upload it here.',
+    accept: '.pdf,.doc,.docx',
+    uploadKind: 'resume',
+    uploadPickLabel: 'Choose your resume',
+    uploadSubmitLabel: 'Upload my resume',
   },
   {
     id: 'lep-resume-bootcamp',
@@ -605,23 +642,6 @@ export const LEP_STATIC_TASKS = [
     reviewRequired: false,
     description: 'Watch the Jobseekers Bootcamp recording.',
   },
-  {
-    id: 'lep-resume-prepare',
-    order: 508,
-    phase: 'week-2',
-    week: 'Week 2',
-    title: 'Prepare your Resume',
-    type: TASK_TYPES.FILE_UPLOAD,
-    requiresWatch: false,
-    videoUrl: '',
-    unlockDate: null,
-    reviewRequired: true,
-    description: 'Write your resume using the Iron Lady format and upload it.',
-    resourceLinks: [{ label: 'Sample Resume Template', url: T('resume-template.pdf') }],
-    accept: '.pdf,.doc,.docx',
-    uploadSubmitLabel: 'Submit your resume',
-    uploadKind: 'resume',
-  },
 
   /* ------------------------------------------ Day 5 — Shameless Pitch */
   {
@@ -636,11 +656,20 @@ export const LEP_STATIC_TASKS = [
     unlockDate: null,
     reviewRequired: false,
     description: 'Read the preparation instructions and the key points before you pitch.',
+    resourceLinks: [
+      { label: 'Intro · Shameless Pitch', url: 'https://www.youtube.com/watch?v=jr4Z9izw5jo' },
+      { label: 'Sample · Jobseekers', url: 'https://youtu.be/k16c3d02yj0' },
+      { label: 'Sample · Entrepreneurs', url: 'https://youtu.be/SYsU3P4R4_I' },
+      { label: 'Sample · People in jobs', url: 'https://youtu.be/LxF5CzETIDA' },
+    ],
     readingDocument: {
       label: 'Shameless Pitch Preparation Instructions',
-      url: T('shameless-pitch-instructions.pdf'),
+      url: '/templates/lep/shameless-pitch-instructions.pdf',
     },
-    checklistItems: ['I have read the preparation instructions', 'I have read the key points'],
+    checklistItems: [
+      'I have watched the Shameless Pitch intro and sample sessions',
+      'I have read the preparation instructions and key points',
+    ],
   },
   {
     id: 'lep-day5-pitch',
@@ -668,7 +697,7 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Tell us how the Shameless Pitching session went.',
+    description: 'Share your feedback on the pitching session.',
     /* Same form as the app; shown inside the lesson, her details filled in. */
     formUrl: 'https://survey.iamironlady.com/zs/A0DwTC',
     uploadSubmitLabel: 'Submit feedback link',
@@ -686,8 +715,9 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Identify your guiding stars and what each one means for your next step.',
-    readingDocument: { label: 'Guiding Stars Poster', url: T('guiding-stars.pdf') },
+    description:
+      'Read the Guiding Stars poster. For each of the nine stars, write what it means for your next step.',
+    readingDocument: { label: 'Guiding Stars Poster', url: '/templates/lep/guiding-stars.pdf' },
     uploadSubmitLabel: 'Submit your guiding stars',
   },
   {
@@ -695,13 +725,13 @@ export const LEP_STATIC_TASKS = [
     order: 602,
     phase: 'week-3',
     week: 'Day 6',
-    title: 'Feedback — Guiding Stars',
+    title: 'Feedback — Leadership Habits',
     type: TASK_TYPES.LINK,
     requiresWatch: false,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Tell us how the Guiding Stars session went.',
+    description: 'Share your feedback on the Leadership Habits session.',
     /* Same form as the app; shown inside the lesson, her details filled in. */
     formUrl: 'https://survey.iamironlady.com/zs/KZDw1K',
     uploadSubmitLabel: 'Submit feedback link',
@@ -721,7 +751,7 @@ export const LEP_STATIC_TASKS = [
     unlockDate: null,
     reviewRequired: true,
     description:
-      'Review your progress across the programme so far — what has changed, and what is still open.',
+      'Review your progress across the program so far — what has changed, and what is still open.',
     uploadSubmitLabel: 'Submit your review',
   },
 
@@ -790,9 +820,10 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Tell us about your four weeks in the programme. Required for your certificate.',
+    description: 'Share your feedback on the program.',
     /* Same form as the app; shown inside the lesson, her details filled in. */
-    formUrl: 'https://docs.google.com/forms/d/e/1FAIpQLScvMWo0CHUECMLvFYSotw51411k3Mh0Dxdc7_9vKMR0SdoZ9A/viewform',
+    formUrl:
+      'https://docs.google.com/forms/d/e/1FAIpQLScvMWo0CHUECMLvFYSotw51411k3Mh0Dxdc7_9vKMR0SdoZ9A/viewform',
     uploadSubmitLabel: 'Submit feedback link',
   },
 
@@ -856,7 +887,8 @@ export const LEP_STATIC_TASKS = [
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Check the community session schedule and attend what applies to you.',
+    description:
+      'Every Thursday: Yukti, Udaan, Disha and the Visibility Platform. Pick the track that fits you and join.',
     brief: {
       title: 'Community sessions, every Thursday',
       intro: 'Join the track that fits where you are right now:',
@@ -866,11 +898,9 @@ export const LEP_STATIC_TASKS = [
         '**Disha**: for job seekers.',
         '**Visibility Platform**: volunteer to speak on a topic, and build your presence in front of an audience.',
       ],
-      note:
-        'All four run in the **Thursday community session**. **Not sure which one is for you?** Ask your CEM or your **chapter WhatsApp group**, then tick below.',
+      note: 'All four run in the **Thursday community session**. **Not sure which one is for you?** Ask your CEM or your **chapter WhatsApp group**, then tick below.',
     },
-    resourceLinks: [{ label: 'Your batch calendar', url: '/app/calendar' }],
-    checklistItems: ['I know when the community sessions run'],
+    checklistItems: ['I know which Thursday community track is for me'],
   },
   {
     id: 'lep-community-handholding',
@@ -894,13 +924,13 @@ export const LEP_STATIC_TASKS = [
     phase: 'evaluation',
     week: 'Week 4',
     title: '5 Daily Rituals — Quiz',
-    type: TASK_TYPES.CHECKLIST,
+    type: TASK_TYPES.TEXT,
     requiresWatch: false,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Complete the 5 Daily Rituals quiz.',
-    checklistItems: ['I have completed the 5 Daily Rituals quiz'],
+    description:
+      'A few quick questions on the 5 Daily Rituals. Tap an answer for each; you can retake it any time.',
   },
   {
     id: 'lep-quiz-27-principles',
@@ -908,13 +938,13 @@ export const LEP_STATIC_TASKS = [
     phase: 'evaluation',
     week: 'Week 4',
     title: '27 Principles — Quiz',
-    type: TASK_TYPES.CHECKLIST,
+    type: TASK_TYPES.TEXT,
     requiresWatch: false,
     videoUrl: '',
     unlockDate: null,
     reviewRequired: false,
-    description: 'Complete the 27 Principles quiz.',
-    checklistItems: ['I have completed the 27 Principles quiz'],
+    description:
+      'Quick questions on the 27 Principles. Tap an answer for each; you can retake it any time.',
   },
 
   /* --------------------------------------------------------- Certificate */

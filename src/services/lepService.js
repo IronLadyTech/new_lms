@@ -1,3 +1,4 @@
+import { normalizeSubmissionFiles } from '../utils/submissionFiles';
 import {
   collection,
   doc,
@@ -62,19 +63,37 @@ export async function fetchFirestoreTasks() {
 }
 
 /*
- * A watch lesson (static task with `minWatchSeconds`) stays one in the LMS even
- * though the shared lep_tasks catalogue — which the app also reads — still
- * lists it as a checklist. Title, copy and order still come from Firestore.
+ * Lessons whose kind is decided here, whatever the shared lep_tasks catalogue
+ * (published from an older list, and read by the app too) still says: watch
+ * lessons, the Promises form, the resume upload, NSDC's two confirmations and
+ * the quizzes. Same rule as the app's mergeProgramTaskCatalog: the built-in
+ * kind, form and wording win; Firestore's title, dates and order still apply.
  */
+const LMS_DEFINED_TASK_IDS = new Set([
+  'lep-prep-nsdc',
+  'lep-resume-template-study',
+  'lep-quiz-5-rituals',
+  'lep-quiz-27-principles',
+]);
+
 export function keepWatchLesson(staticTask, merged) {
-  if (!staticTask?.minWatchSeconds) return merged;
+  if (!staticTask) return merged;
+  const defined =
+    staticTask.minWatchSeconds || staticTask.templateId || LMS_DEFINED_TASK_IDS.has(staticTask.id);
+  if (!defined) return merged;
   const { checklistItems: _dropped, ...rest } = merged;
-  return {
+  const out = {
     ...rest,
     type: staticTask.type,
-    minWatchSeconds: staticTask.minWatchSeconds,
-    requiresWatch: true,
+    description: staticTask.description,
   };
+  if (staticTask.templateId) out.templateId = staticTask.templateId;
+  if (staticTask.checklistItems) out.checklistItems = staticTask.checklistItems;
+  if (staticTask.minWatchSeconds) {
+    out.minWatchSeconds = staticTask.minWatchSeconds;
+    out.requiresWatch = true;
+  }
+  return out;
 }
 
 export async function getTasks() {
@@ -86,7 +105,9 @@ export async function getTasks() {
   remote.forEach((t) => {
     byId.set(t.id, keepWatchLesson(byId.get(t.id), { ...(byId.get(t.id) || {}), ...t, id: t.id }));
   });
-  return [...byId.values()].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  return [...byId.values()]
+    .filter((t) => !RETIRED_TASK_IDS.has(t.id))
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
 export async function getSubmission(userId, taskId) {
@@ -102,6 +123,28 @@ export async function getSubmission(userId, taskId) {
   return getLocalSubmission(userId, taskId);
 }
 
+/*
+ * Lessons the app retired. "Prepare your Resume" became the upload on "Resume
+ * Template and Samples"; Firestore may still list it, so it is dropped here,
+ * and a resume she uploaded on it counts on the new lesson (as in the app).
+ */
+export const RETIRED_TASK_IDS = new Set(['lep-resume-prepare', 'lep-photo-nsdc']);
+const MERGED_TASK_IDS = { 'lep-resume-prepare': 'lep-resume-template-study' };
+
+export function mergeRetiredSubmissions(map) {
+  const out = { ...map };
+  Object.entries(MERGED_TASK_IDS).forEach(([oldId, newId]) => {
+    const old = out[oldId];
+    if (!old) return;
+    const current = out[newId];
+    // A resume she uploaded on the old lesson beats a tick or an empty entry on the new one.
+    if (!current || (!normalizeSubmissionFiles(current).length && normalizeSubmissionFiles(old).length)) {
+      out[newId] = { ...old, taskId: newId };
+    }
+  });
+  return out;
+}
+
 export async function getUserSubmissions(userId) {
   const map = { ...loadLocalSubmissions(userId) };
   if (db) {
@@ -115,7 +158,7 @@ export async function getUserSubmissions(userId) {
       /* use local only */
     }
   }
-  return map;
+  return mergeRetiredSubmissions(map);
 }
 
 export async function getAllSubmissions() {

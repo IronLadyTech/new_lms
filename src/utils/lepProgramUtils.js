@@ -1,3 +1,4 @@
+import { QUIZ_FOR_TASK } from '../data/lepQuizzes';
 import { SUBMISSION_STATUS, TASK_TYPES } from '../services/lepService';
 import {
   LEP_PROGRAM_SECTIONS,
@@ -227,6 +228,7 @@ export function getTaskTypeIcon(type) {
  * task data, so it stays.
  */
 export function getTaskDurationHint(task) {
+  if (QUIZ_FOR_TASK[task.id]) return 'Quiz';
   if (task.type === TASK_TYPES.WATCH_ONLY) return 'Video';
   if (task.type === TASK_TYPES.RECURRING_POST) return `${task.postsPerWeek || 1}/week`;
   if (task.type === TASK_TYPES.FILE_UPLOAD) return 'Upload';

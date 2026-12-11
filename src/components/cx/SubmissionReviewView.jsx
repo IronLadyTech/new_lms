@@ -109,6 +109,16 @@ export default function SubmissionReviewView({ submission, task }) {
         </div>
       )}
 
+      {/* A form signed in the app is saved as `form`. */}
+      {!submission.templateData && submission.form && typeof submission.form === 'object' && (
+        <section className="cx-review-block">
+          <h3 className="cx-review-block__title">Template</h3>
+          <TemplateReadOnly
+            templateData={{ templateId: task?.templateId, fields: submission.form }}
+            task={task}
+          />
+        </section>
+      )}
       {submission.templateData &&
         (submission.templateData.rows || submission.templateData.fields) && (
           <div className="cx-review-block">

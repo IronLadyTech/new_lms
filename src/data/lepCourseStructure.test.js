@@ -89,6 +89,7 @@ describe('each phase holds what the outline lists', () => {
   it('01 Pre-Program Preparation', () => {
     expect(inPhase('pre-program')).toEqual([
       'Fill the CoDeSeF Sheet',
+      'Your photograph before Day 1',
       'Complete NSDC Registration',
     ]);
   });
@@ -108,10 +109,11 @@ describe('each phase holds what the outline lists', () => {
 
   it('05 Week 1 carries Strength Based Excellence, its form and its challenge', () => {
     expect(inPhase('week-1')).toEqual([
-      'Complete your VIA Survey and Submit your 3 Photographs',
+      'Complete your VIA Survey',
       '0.5% League Roadmap — worked sample',
       'Your 0.5% League Roadmap',
       'Feedback — Differentiated Brand Statement',
+      'Your Differentiated Brand Statement',
       'Week 1 Engagement Form',
       'Challenge for Week 1',
     ]);
@@ -206,7 +208,9 @@ describe('nothing a learner has submitted against is stranded', () => {
 
   it('keeps every id that existed before the restructure', () => {
     const now = new Set(LEP_STATIC_TASKS.map((t) => t.id));
-    const lost = PRE_EXISTING.filter((id) => !now.has(id));
+    // Retired with the app, its submissions carried onto the lesson that replaced it.
+    const MERGED = { 'lep-resume-prepare': 'lep-resume-template-study' };
+    const lost = PRE_EXISTING.filter((id) => !now.has(id) && !now.has(MERGED[id]));
     expect(lost).toEqual([]);
   });
 
