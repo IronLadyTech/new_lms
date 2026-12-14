@@ -1404,7 +1404,7 @@ function paymentSyncDeps() {
      * it asks for. A Lead outside the Blueprint is updated directly.
      */
     async moveToStatus(leadId, lead, to, payment) {
-      const { transitionData, pickTransition } = require('./paymentZohoSync');
+      const { transitionData, pickTransition, directFields } = require('./paymentZohoSync');
       const token = await getAccessToken();
       const url = `${getApiDomain()}/crm/v2/${getModule()}/${leadId}/actions/blueprint`;
       const steps = async () => {
@@ -1436,7 +1436,9 @@ function paymentSyncDeps() {
       if (!step) {
         if (bp?.transitions?.length)
           throw new Error(`Zoho Blueprint has no step to "${to}" from "${lead?.Lead_Status || '-'}" (steps: ${bp.transitions.map((t) => t.name).join(', ')})`);
-        return updateLeadByIdResilient(leadId, { Lead_Status: to });
+        // No Blueprint step (no Lead Status yet): write the status with the same payment fields.
+        const extra = payment?.kind === 'registration' ? transitionData(directFields(payment.programId), lead, payment) : {};
+        return updateLeadByIdResilient(leadId, { Lead_Status: to, ...extra });
       }
       await run(step);
       return true;

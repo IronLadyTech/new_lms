@@ -283,3 +283,14 @@ describe('A Lead in another programme', () => {
     expect(registeredLeadStatus('lep', 'GA MC Completed')).toBe('LEP Enrolled');
   });
 });
+
+describe('A Lead with no Blueprint step', () => {
+  it('gets the payment fields with the status', async () => {
+    const { directFields, transitionData } = await import('./paymentZohoSync.js');
+    const d = transitionData(directFields('mc'), {}, { kind: 'registration', programId: 'mc', paymentId: 'pay_1', amountPaise: 12900, mcStart: '2026-12-18T19:00:00+05:30' });
+    expect(d).toEqual({ MC: true, MC_Start_Date_Time: '2026-12-18T19:00:00+05:30', Payment_Status: 'Completed' });
+    const l = transitionData(directFields('lep'), {}, { kind: 'registration', programId: 'lep', paymentId: 'pay_2', amountPaise: 299900 });
+    expect(l.LEP_Registration_Transaction_Id).toBe('pay_2');
+    expect(l.LEP_Registration_Payment_Status).toBe('Completed');
+  });
+});

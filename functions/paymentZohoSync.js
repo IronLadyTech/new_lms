@@ -222,6 +222,20 @@ function transitionData(fields, lead, payment) {
   return data;
 }
 
+/**
+ * The fields the Blueprint's Enrolled step fills, for a Lead with no Blueprint step to take
+ * (no Lead Status yet): the same payment fields are then written with the status.
+ */
+const DIRECT_FIELDS = {
+  mc: ['MC', 'MC_Start_Date_Time', 'Payment_Status'],
+  lep: ['LEP_Registration_Payment_Status', 'LEP_Registration_Date', 'LEP_Registration_Transaction_Id'],
+  '100bm': ['BM_Payment_Status', 'BM_Registration_Date'],
+  mbw: ['MBW_Payment_Status', 'MBW_Payment_Transaction_ID', 'MBW_Registration_Date'],
+};
+function directFields(programId) {
+  return (DIRECT_FIELDS[programId] || []).map((api_name) => ({ api_name }));
+}
+
 /** Pick the Blueprint step that leads to `to` (e.g. "LEP Started" or "100BM Started"). Pure. */
 function pickTransition(transitions, to) {
   const n = (s) => String(s || '').toLowerCase().replace(/\s+/g, '');
@@ -230,6 +244,7 @@ function pickTransition(transitions, to) {
 
 module.exports = {
   syncPaymentToZoho,
+  directFields,
   retryFailedPaymentSyncs,
   paidLeadStatus,
   registeredLeadStatus,
