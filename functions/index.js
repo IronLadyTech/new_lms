@@ -1654,6 +1654,11 @@ exports.verifyRegistrationPayment = onCall(RAZORPAY_FN_OPTS, async (request) => 
   return require('./registrationPayments').verifyRegistrationPayment(request, db);
 });
 
+/** Her paid registrations (receipt, Masterclass links), for a phone that lost them. */
+exports.getMyRegistrations = onCall({ timeoutSeconds: 30, memory: '256MiB' }, async (request) => {
+  return require('./registrationPayments').getMyRegistrations(request, db);
+});
+
 /** The Masterclass open for admission now (Zoho Meeting Link Manager), for the app's ticket. */
 exports.getMasterclassBatch = onCall({ timeoutSeconds: 30, memory: '256MiB' }, async () => {
   return require('./registrationPayments').getMasterclassBatch(db);

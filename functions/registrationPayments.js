@@ -106,6 +106,36 @@ async function openMasterclass(db, deps = null) {
   }
 }
 
+/**
+ * What she gets once she has paid for a Masterclass: the two evenings, both Zoom links, the
+ * WhatsApp group and the trainers. Only ever sent to the payer (verify), never in the
+ * public batch. Pure.
+ */
+function masterclassJoining(rec) {
+  const row = masterclassRow(rec);
+  if (!row) return null;
+  const url = (v) => (/^https:\/\/\S+$/.test(String(v || '').trim()) ? String(v).trim() : null);
+  return {
+    ...row,
+    day1Link: url(rec.Day_1_Meeting_Link),
+    day2Link: url(rec.Day_2_Meeting_Link),
+    whatsapp: url(rec.WhatsApp_Group_Link),
+    day1Trainer: rec.Day_1_Trainer_Name || '',
+    day2Trainer: rec.Day_2_Trainer_Name || '',
+  };
+}
+
+async function masterclassJoiningFor(batchId, deps = null) {
+  if (!batchId) return null;
+  const get = deps?.getMeetingLink || require('./zoho').getMeetingLink;
+  try {
+    return masterclassJoining(await get(batchId));
+  } catch (err) {
+    console.warn('masterclassJoining:', err.message);
+    return null;
+  }
+}
+
 async function getMasterclassBatch(db) {
   return { batch: await openMasterclass(db) };
 }
@@ -318,22 +348,56 @@ async function verifyRegistrationPayment(request, db) {
     throw new HttpsError('permission-denied', 'Payment verification failed');
 
   const res = await recordRegistrationPaid(db, orderSnap, { paymentId, amountPaise: order.amountPaise }, 'app');
+  const mc = order.programId === 'mc' ? await masterclassJoiningFor(order.mcBatch?.id) : null;
   return {
     ok: true,
     paymentId,
     orderId,
     programId: order.programId,
     amountPaise: order.amountPaise,
+    paidAt: new Date().toISOString(),
+    testMode: Boolean(order.testMode),
+    ...(mc ? { mc } : {}),
     zoho: res.zoho ? { ok: Boolean(res.zoho.ok), to: res.zoho.to || null } : null,
   };
 }
 
+/**
+ * Her paid registrations, for a phone that does not have them saved (new phone, reinstall):
+ * receipt details and, for a Masterclass not yet over, the evenings and links.
+ */
+async function getMyRegistrations(request, db, deps = null) {
+  const who = await payer(request, db);
+  const out = {};
+  for (const [programId, entry] of Object.entries(who.registrations || {})) {
+    if (!REGISTRATION[programId] || !entry?.paymentId) continue;
+    const order = entry.orderId ? (await db.collection(ORDERS).doc(String(entry.orderId)).get()).data() || {} : {};
+    const paidAt = millis(entry.paidAt);
+    const reg = {
+      programId,
+      paymentId: entry.paymentId,
+      orderId: entry.orderId || null,
+      amountPaise: entry.amountPaise || REGISTRATION[programId].paise,
+      paidAt: paidAt ? new Date(paidAt).toISOString() : null,
+      testMode: Boolean(order.testMode),
+    };
+    if (programId === 'mc') {
+      const mc = await masterclassJoiningFor(order.mcBatch?.id, deps);
+      if (mc) reg.mc = mc;
+    }
+    out[programId] = reg;
+  }
+  return { registrations: out };
+}
+
 module.exports = {
   REGISTRATION,
+  getMyRegistrations,
   pickOpenMasterclass,
   masterclassRow,
   openMasterclass,
   getMasterclassBatch,
+  masterclassJoining,
   alreadyRegistered,
   createRegistrationOrder,
   verifyRegistrationPayment,

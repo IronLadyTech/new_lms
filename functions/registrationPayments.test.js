@@ -294,3 +294,46 @@ describe('A Lead with no Blueprint step', () => {
     expect(l.LEP_Registration_Payment_Status).toBe('Completed');
   });
 });
+
+describe('After paying for a Masterclass', () => {
+  it('she gets both Zoom links, the WhatsApp group and the trainers', async () => {
+    const { masterclassJoining } = await import('./registrationPayments.js');
+    const j = masterclassJoining({
+      id: 'b1',
+      Name: 'IL - 2 Day MC',
+      Day_1_Date_and_Time: '2026-12-18T19:00:00+05:30',
+      Day_2_Date_and_Time: '2026-12-19T17:00:00+05:30',
+      Day_1_Meeting_Link: 'https://us02web.zoom.us/j/1',
+      Day_2_Meeting_Link: 'https://us02web.zoom.us/j/2',
+      WhatsApp_Group_Link: 'https://chat.whatsapp.com/abc',
+      Day_1_Trainer_Name: 'A',
+      Day_2_Trainer_Name: 'B',
+    });
+    expect(j).toMatchObject({ date1: '2026-12-18', start1: '19:00', date2: '2026-12-19', start2: '17:00', day1Link: 'https://us02web.zoom.us/j/1', day2Link: 'https://us02web.zoom.us/j/2', whatsapp: 'https://chat.whatsapp.com/abc', day1Trainer: 'A' });
+  });
+  it('a missing or odd link is left out', async () => {
+    const { masterclassJoining } = await import('./registrationPayments.js');
+    const j = masterclassJoining({ id: 'b2', Day_1_Date_and_Time: '2026-12-18T19:00:00+05:30', Day_1_Meeting_Link: 'zoom 123', WhatsApp_Group_Link: null });
+    expect(j.day1Link).toBe(null);
+    expect(j.whatsapp).toBe(null);
+  });
+});
+
+describe('Her registrations on a new phone', () => {
+  it('come back with the receipt and the Masterclass links', async () => {
+    const { getMyRegistrations } = await import('./registrationPayments.js');
+    const db = fakeDb({
+      'app_guests/9392800000': { lastSeenAt: new Date(), registrations: { mc: { paymentId: 'pay_1', orderId: 'order_1', amountPaise: 12900, paidAt: new Date('2026-12-14T16:35:50Z') } } },
+      'razorpay_orders/order_1': { testMode: true, mcBatch: { id: 'b1' } },
+    });
+    const res = await getMyRegistrations({ data: { phone: '9392800000' } }, db, {
+      getMeetingLink: async () => ({ id: 'b1', Day_1_Date_and_Time: '2026-12-18T19:00:00+05:30', WhatsApp_Group_Link: 'https://chat.whatsapp.com/x' }),
+    });
+    expect(res.registrations.mc).toMatchObject({ paymentId: 'pay_1', testMode: true, paidAt: '2026-12-14T16:35:50.000Z' });
+    expect(res.registrations.mc.mc.whatsapp).toBe('https://chat.whatsapp.com/x');
+  });
+  it('a number not seen in the app gets nothing', async () => {
+    const { getMyRegistrations } = await import('./registrationPayments.js');
+    await expect(getMyRegistrations({ data: { phone: '9000000000' } }, fakeDb({}))).rejects.toThrow();
+  });
+});

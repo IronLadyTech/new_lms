@@ -1369,6 +1369,19 @@ async function listMeetingLinks(perPage = 30) {
   return body.data || [];
 }
 
+/** One Meeting Link Manager record (a Masterclass batch, with its Zoom and WhatsApp links). */
+async function getMeetingLink(id) {
+  const token = await getAccessToken();
+  if (!token) throw new Error('Unable to obtain Zoho access token');
+  const res = await zohoApiFetch(`${getApiDomain()}/crm/v2/Meeting_Link_Manager/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Zoho-oauthtoken ${token}` },
+  });
+  if (res.status === 204) return null;
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body?.message || `Meeting Link Manager HTTP ${res.status}`);
+  return body.data?.[0] || null;
+}
+
 /** What paymentZohoSync needs: find her Lead (stored id, Firebase UID, email, mobile), read, update, note. */
 function paymentSyncDeps() {
   return {
@@ -1449,6 +1462,7 @@ function paymentSyncDeps() {
 module.exports = {
   paymentSyncDeps,
   listMeetingLinks,
+  getMeetingLink,
   addLeadNote,
   /** Zoho + Firestore helpers the batch syncs share (used by zohoCmsSync). */
   buildBatchSyncDeps,
