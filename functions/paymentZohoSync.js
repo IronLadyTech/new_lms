@@ -16,8 +16,13 @@
  * zohoSyncedAt), however many times Razorpay and the app both report it.
  */
 const STARTED = { lep: 'LEP Started', '100bm': '100 BM started', mbw: 'MBW started' };
-const PROGRAM = { lep: /^lep\b/i, '100bm': /^100\s*bm\b/i, mbw: /^mbw\b/i };
-const TITLE = { lep: 'LEP', '100bm': '100BM', mbw: 'MBW' };
+/** Registration fee paid in the app (registrationPayments): the Lead becomes "<Program> Enrolled". */
+const ENROLLED = { mc: 'MC Enrolled', lep: 'LEP Enrolled', '100bm': '100 BM Enrolled', mbw: 'MBW Enrolled' };
+const PROGRAM = { mc: /^((ga|wm)\s+)?mc\b/i, lep: /^lep\b/i, '100bm': /^100\s*bm\b/i, mbw: /^mbw\b/i };
+const TITLE = { mc: 'Masterclass', lep: 'LEP', '100bm': '100BM', mbw: 'MBW' };
+const ANY_PROGRAM = /^(((ga|wm)\s+)?mc|lep|100\s*bm|mbw)\b.*\b(enrol|start|complete)/i;
+/** Lead Source for anyone who registers through the app. */
+const APP_SOURCE = 'App';
 
 /** The Lead Status after a full payment, or null to leave it as it is. Pure. */
 function paidLeadStatus(programId, current) {
@@ -26,6 +31,22 @@ function paidLeadStatus(programId, current) {
   const s = String(current || '').trim();
   if (/refund/i.test(s)) return null;
   if (PROGRAM[programId].test(s) && /(start|complete)/i.test(s)) return null;
+  return target;
+}
+
+/**
+ * The Lead Status after a registration fee, or null to leave it. Pure.
+ * Never backwards: a Lead already Enrolled, Started or Completed for that programme, or in a
+ * refund, keeps its status. The Masterclass is the first step, so a Lead already in any
+ * programme keeps its status when she books a Masterclass.
+ */
+function registeredLeadStatus(programId, current) {
+  const target = ENROLLED[programId];
+  if (!target) return null;
+  const s = String(current || '').trim();
+  if (/refund/i.test(s)) return null;
+  if (PROGRAM[programId].test(s) && /(enrol|start|complete)/i.test(s)) return null;
+  if (programId === 'mc' && ANY_PROGRAM.test(s)) return null;
   return target;
 }
 
@@ -39,13 +60,14 @@ function istStamp(d) {
 }
 
 /** The Note CX read on the Lead. Pure. */
-function paymentNote({ programId, amountPaise, paymentId, orderId, from, to, at, testMode }) {
+function paymentNote({ kind, programId, amountPaise, paymentId, orderId, from, to, at, testMode }) {
   const program = TITLE[programId] || programId;
+  const what = kind === 'registration' ? 'registration' : 'balance';
   return {
-    title: `${testMode ? 'TEST payment (no money): ' : 'Paid in the app: '}${program} ${rupees(amountPaise)}`,
+    title: `${testMode ? 'TEST payment (no money): ' : 'Paid in the app: '}${program}${kind === 'registration' ? ' registration' : ''} ${rupees(amountPaise)}`,
     content: [
       ...(testMode ? ['TEST: Razorpay test mode, no money was received. Change the Lead Status back if needed.'] : []),
-      `${program} balance of ${rupees(amountPaise)} paid in the Iron Lady app on ${istStamp(at)}.`,
+      `${program} ${what} of ${rupees(amountPaise)} paid in the Iron Lady app on ${istStamp(at)}.`,
       `Razorpay payment ${paymentId}, order ${orderId}.`,
       to ? `Lead Status changed from "${from || '-'}" to "${to}" by the app.` : `Lead Status left as "${from || '-'}".`,
     ].join('\n'),
@@ -64,20 +86,26 @@ function defaultDeps() {
  */
 async function syncPaymentToZoho(db, payment, deps = defaultDeps()) {
   if (!deps) return { ok: false, reason: 'zoho-not-configured' };
-  const { uid, programId, paymentId } = payment;
+  const { programId, paymentId } = payment;
+  const registration = payment.kind === 'registration';
   const ref = db.collection('razorpay_payments').doc(paymentId);
   const snap = await ref.get();
   if (snap.exists && snap.data()?.zohoSyncedAt) return { ok: true, already: true };
   try {
-    const profile = { uid, ...((await db.collection('users').doc(uid).get()).data() || {}) };
-    const leadId = await deps.findLeadId(profile);
+    const profile = await payerProfile(db, payment);
+    let leadId = await deps.findLeadId(profile);
+    // Someone who registers in the app and is not in Zoho yet gets her Lead now.
+    if (!leadId && registration && deps.createLead) leadId = await deps.createLead(newLeadFields(profile));
     if (!leadId) throw new Error('No Zoho Lead for this learner (email or mobile)');
     const lead = await deps.getLeadById(leadId);
     const from = lead?.Lead_Status || '';
-    const to = paidLeadStatus(programId, from);
+    const to = registration ? registeredLeadStatus(programId, from) : paidLeadStatus(programId, from);
     if (to) {
       if (deps.moveToStatus) await deps.moveToStatus(leadId, lead, to, payment);
       else await deps.updateLead(leadId, { Lead_Status: to });
+    }
+    if (registration && deps.setLeadSource && lead?.Lead_Source !== APP_SOURCE) {
+      await deps.setLeadSource(leadId, APP_SOURCE).catch((e) => console.warn('Lead Source not set', e.message));
     }
     const note = paymentNote({ ...payment, from, to, at: new Date() });
     await deps.addNote(leadId, note.title, note.content).catch((e) => console.warn('payment note failed', e.message));
@@ -94,6 +122,31 @@ async function syncPaymentToZoho(db, payment, deps = defaultDeps()) {
   }
 }
 
+/** The learner (users/{uid}) or the guest (app_guests/{mobile}) who paid. */
+async function payerProfile(db, payment) {
+  if (payment.uid) {
+    return { uid: payment.uid, ...((await db.collection('users').doc(payment.uid).get()).data() || {}) };
+  }
+  const key = String(payment.phone || '').replace(/\D/g, '').slice(-10);
+  const guest = key ? (await db.collection('app_guests').doc(key).get()).data() || {} : {};
+  return { displayName: guest.name || '', phone: key ? `+91${key}` : '', zohoLeadId: guest.zohoLeadId || null };
+}
+
+/** A new Lead for someone who paid in the app and is not in Zoho. Pure. */
+function newLeadFields(profile) {
+  const name = String(profile.displayName || profile.name || '').trim().split(/\s+/).filter(Boolean);
+  const last = name.length > 1 ? name.pop() : name[0] || 'App learner';
+  return {
+    ...(name.length ? { First_Name: name.join(' ') } : {}),
+    Last_Name: last,
+    ...(profile.phone || profile.phoneNumber ? { Mobile: profile.phone || profile.phoneNumber } : {}),
+    ...(profile.email ? { Email: profile.email } : {}),
+    Lead_Source: APP_SOURCE,
+    Lead_Status: 'New',
+    Description: 'Registered and paid in the Iron Lady app.',
+  };
+}
+
 /**
  * Payments whose Zoho update failed (Zoho down, Lead not found yet …) are tried again, up to
  * 10 times, by a schedule. The payment itself always stands; only the Zoho copy is retried.
@@ -105,12 +158,12 @@ async function retryFailedPaymentSyncs(db, deps = defaultDeps(), limit = 20) {
   let fixed = 0;
   for (const doc of snap.docs) {
     const p = doc.data() || {};
-    if (p.zohoSyncedAt || (p.zohoTries || 0) >= 10 || !p.uid) continue;
+    if (p.zohoSyncedAt || (p.zohoTries || 0) >= 10 || (!p.uid && !p.phone)) continue;
     tried += 1;
     await doc.ref.set({ zohoTries: (p.zohoTries || 0) + 1 }, { merge: true });
     const res = await syncPaymentToZoho(
       db,
-      { uid: p.uid, programId: p.programId || 'lep', paymentId: doc.id, orderId: p.orderId, amountPaise: p.amountPaise, testMode: Boolean(p.testMode) },
+      { kind: p.kind || 'balance', uid: p.uid || null, phone: p.phone || null, mcStart: p.mcStart || null, programId: p.programId || 'lep', paymentId: doc.id, orderId: p.orderId, amountPaise: p.amountPaise, testMode: Boolean(p.testMode) },
       deps
     );
     if (res.ok) fixed += 1;
@@ -126,10 +179,28 @@ async function retryFailedPaymentSyncs(db, deps = defaultDeps(), limit = 20) {
  */
 function transitionData(fields, lead, payment) {
   const data = {};
+  const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
   for (const f of fields || []) {
     const key = f.api_name;
+    // A step that asks for a Note (CX steps "Notes", mandatory): say what was paid.
+    if (!key && f.data_type === 'notes') {
+      data.Notes = [
+        {
+          Note_Title: `Paid in the app: ${TITLE[payment.programId] || payment.programId} ${payment.kind === 'registration' ? 'registration ' : ''}${rupees(payment.amountPaise)}`,
+          Note_Content: `Razorpay payment ${payment.paymentId}${payment.testMode ? ' (TEST, no money)' : ''}.`,
+        },
+      ];
+      continue;
+    }
     if (!key) continue;
-    if (/amount/i.test(key)) {
+    if (/registration_date/i.test(key)) {
+      data[key] = today;
+    } else if (key === 'MC' && payment.programId === 'mc') {
+      data[key] = true;
+    } else if (key === 'MC_Start_Date_Time' && payment.mcStart) {
+      // The Masterclass batch she paid for (Meeting Link Manager, Admission Started).
+      data[key] = String(payment.mcStart);
+    } else if (/amount/i.test(key)) {
       const have = lead?.[key];
       data[key] = have != null && String(have).trim() !== '' ? String(have) : String(Math.round(Number(payment.amountPaise || 0) / 100));
     } else if (/transaction/i.test(key)) {
@@ -147,4 +218,13 @@ function pickTransition(transitions, to) {
   return (transitions || []).find((t) => n(t.next_field_value) === n(to) || n(t.name) === n(to)) || null;
 }
 
-module.exports = { syncPaymentToZoho, retryFailedPaymentSyncs, paidLeadStatus, paymentNote, transitionData, pickTransition };
+module.exports = {
+  syncPaymentToZoho,
+  retryFailedPaymentSyncs,
+  paidLeadStatus,
+  registeredLeadStatus,
+  newLeadFields,
+  paymentNote,
+  transitionData,
+  pickTransition,
+};

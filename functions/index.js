@@ -1642,6 +1642,23 @@ exports.verifyRazorpayPayment = onCall(RAZORPAY_FN_OPTS, async (request) => {
   );
 });
 
+/**
+ * Registration fee paid in the app (Masterclass ₹129, LEP ₹2,999, MBW ₹8,999, 100BM ₹10,000).
+ * A guest is not signed in to Firebase: she sends the mobile she verified (registrationPayments).
+ */
+exports.createRegistrationOrder = onCall(RAZORPAY_FN_OPTS, async (request) => {
+  return require('./registrationPayments').createRegistrationOrder(request, db);
+});
+
+exports.verifyRegistrationPayment = onCall(RAZORPAY_FN_OPTS, async (request) => {
+  return require('./registrationPayments').verifyRegistrationPayment(request, db);
+});
+
+/** The Masterclass open for admission now (Zoho Meeting Link Manager), for the app's ticket. */
+exports.getMasterclassBatch = onCall({ timeoutSeconds: 30, memory: '256MiB' }, async () => {
+  return require('./registrationPayments').getMasterclassBatch(db);
+});
+
 /** Every 30 minutes: payments whose Zoho update failed are sent again (status + Note). */
 exports.retryPaymentZohoSync = onSchedule(
   { schedule: 'every 30 minutes', timeZone: 'Asia/Kolkata', region: 'us-central1', timeoutSeconds: 120 },

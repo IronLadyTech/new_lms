@@ -227,6 +227,9 @@ async function verifyPayment(request, db, keyId, keySecret) {
     throw new HttpsError('not-found', 'Order not found');
   }
   const order = orderSnap.data();
+  if (order.kind === 'registration') {
+    throw new HttpsError('failed-precondition', 'Use verifyRegistrationPayment for a registration');
+  }
   if (order.uid !== uid) {
     throw new HttpsError('permission-denied', 'Order does not belong to this user');
   }
@@ -287,6 +290,15 @@ function verifyWebhookSignature(rawBody, signature, webhookSecret) {
  */
 async function recordPaidPayment(db, orderSnap, payment, source) {
   const order = orderSnap.data();
+  // A registration fee books her place; it never counts as the full programme payment.
+  if (order.kind === 'registration') {
+    return require('./registrationPayments').recordRegistrationPaid(
+      db,
+      orderSnap,
+      { paymentId: payment.id, amountPaise: payment.amount },
+      source
+    );
+  }
   await orderSnap.ref.set(
     { status: 'paid', paymentId: payment.id, paidAt: new Date(), ...(source === 'webhook' ? { webhook: true } : { recoveredBy: source }) },
     { merge: true }
@@ -403,6 +415,9 @@ async function handleWebhook(req, db, keySecret, webhookSecret) {
 }
 
 module.exports = {
+  getKeys,
+  razorpayClient,
+  verifySignature,
   resolveBalancePaise,
   createOrder,
   verifyPayment,

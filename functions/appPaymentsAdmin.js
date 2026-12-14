@@ -79,7 +79,7 @@ async function runCmsRetryPaymentZoho(db, request, deps) {
   const { syncPaymentToZoho } = require('./paymentZohoSync');
   const res = await syncPaymentToZoho(
     db,
-    { uid: p.uid, programId: p.programId || 'lep', paymentId, orderId: p.orderId, amountPaise: p.amountPaise, testMode: Boolean(p.testMode) },
+    { kind: p.kind || 'balance', uid: p.uid || null, phone: p.phone || null, mcStart: p.mcStart || null, programId: p.programId || 'lep', paymentId, orderId: p.orderId, amountPaise: p.amountPaise, testMode: Boolean(p.testMode) },
     deps
   );
   return res.ok ? { ok: true, to: res.to || '', from: res.from || '' } : { ok: false, reason: res.reason };

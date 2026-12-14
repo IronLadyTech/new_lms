@@ -1,0 +1,248 @@
+import { describe, it, expect } from 'vitest';
+import { registeredLeadStatus, newLeadFields, paymentNote, syncPaymentToZoho } from './paymentZohoSync.js';
+import { REGISTRATION, alreadyRegistered } from './registrationPayments.js';
+
+/** Registration fee paid in the app: her Lead becomes "<Program> Enrolled", source App. */
+describe('Registration fees', () => {
+  it('are fixed on the server', () => {
+    expect(REGISTRATION.mc.paise).toBe(12900);
+    expect(REGISTRATION.lep.paise).toBe(299900);
+    expect(REGISTRATION.mbw.paise).toBe(899900);
+    expect(REGISTRATION['100bm'].paise).toBe(1000000);
+  });
+  it('a learner already registered or paid cannot pay again', () => {
+    expect(alreadyRegistered({ registrations: { mc: { paymentId: 'pay_1' } }, profile: {} }, 'mc')).toBe(true);
+    expect(alreadyRegistered({ registrations: {}, profile: { programAccess: { lep: { paymentStatus: 'register' } } } }, 'lep')).toBe(true);
+    expect(alreadyRegistered({ registrations: {}, profile: { programAccess: { lep: { paymentStatus: 'paid' } } } }, 'lep')).toBe(true);
+    expect(alreadyRegistered({ registrations: {}, profile: {} }, '100bm')).toBe(false);
+  });
+});
+
+describe('Lead Status after a registration fee', () => {
+  it('moves to the programme’s Enrolled, in Zoho’s spelling', () => {
+    expect(registeredLeadStatus('mc', 'New')).toBe('MC Enrolled');
+    expect(registeredLeadStatus('lep', 'MC Completed')).toBe('LEP Enrolled');
+    expect(registeredLeadStatus('mbw', 'Follow up')).toBe('MBW Enrolled');
+    expect(registeredLeadStatus('100bm', 'LEP Completed')).toBe('100 BM Enrolled');
+  });
+  it('never moves backwards or over a refund', () => {
+    expect(registeredLeadStatus('lep', 'LEP Enrolled')).toBe(null);
+    expect(registeredLeadStatus('lep', 'LEP Started')).toBe(null);
+    expect(registeredLeadStatus('100bm', '100 BM started')).toBe(null);
+    expect(registeredLeadStatus('mbw', 'MBW Completed')).toBe(null);
+    expect(registeredLeadStatus('lep', 'LEP Refund Initiated')).toBe(null);
+  });
+  it('a Masterclass booking leaves a Lead already in a programme alone', () => {
+    expect(registeredLeadStatus('mc', 'MC Enrolled')).toBe(null);
+    expect(registeredLeadStatus('mc', 'GA MC Completed')).toBe(null);
+    expect(registeredLeadStatus('mc', 'LEP Started')).toBe(null);
+    expect(registeredLeadStatus('mc', '100 BM Enrolled')).toBe(null);
+  });
+  it('the Note says registration', () => {
+    const n = paymentNote({ kind: 'registration', programId: 'lep', amountPaise: 299900, paymentId: 'pay_9', orderId: 'order_9', from: 'New', to: 'LEP Enrolled', at: new Date('2026-12-14T06:30:00Z') });
+    expect(n.title).toBe('Paid in the app: LEP registration ₹2,999');
+    expect(n.content).toContain('LEP registration of ₹2,999');
+  });
+  it('a new Lead is made with source App', () => {
+    expect(newLeadFields({ displayName: 'Asha Rani Rao', phone: '+919999900000' })).toEqual({
+      First_Name: 'Asha Rani',
+      Last_Name: 'Rao',
+      Mobile: '+919999900000',
+      Lead_Source: 'App',
+      Lead_Status: 'New',
+      Description: 'Registered and paid in the Iron Lady app.',
+    });
+  });
+});
+
+function fakeDb(data) {
+  const store = { ...data };
+  const doc = (col, id) => ({
+    get: async () => ({ exists: Boolean(store[`${col}/${id}`]), data: () => store[`${col}/${id}`] }),
+    set: async (v) => {
+      store[`${col}/${id}`] = { ...(store[`${col}/${id}`] || {}), ...v };
+    },
+  });
+  return { store, collection: (col) => ({ doc: (id) => doc(col, id) }) };
+}
+
+describe('A guest registers in the app', () => {
+  it('her Lead moves to MBW Enrolled, Lead Source App, Note added', async () => {
+    const db = fakeDb({ 'app_guests/9999900000': { name: 'Asha', zohoLeadId: 'L1' } });
+    const calls = [];
+    const deps = {
+      findLeadId: async (p) => (p.zohoLeadId === 'L1' && p.phone === '+919999900000' ? 'L1' : null),
+      getLeadById: async () => ({ Lead_Status: 'New', Lead_Source: 'Meta Ads 100BM' }),
+      moveToStatus: async (id, lead, to) => calls.push(['status', id, to]),
+      setLeadSource: async (id, s) => calls.push(['source', id, s]),
+      addNote: async (id, title) => calls.push(['note', id, title]),
+    };
+    const res = await syncPaymentToZoho(db, { kind: 'registration', uid: null, phone: '9999900000', programId: 'mbw', paymentId: 'pay_g', orderId: 'order_g', amountPaise: 899900 }, deps);
+    expect(res).toMatchObject({ ok: true, from: 'New', to: 'MBW Enrolled' });
+    expect(calls).toEqual([
+      ['status', 'L1', 'MBW Enrolled'],
+      ['source', 'L1', 'App'],
+      ['note', 'L1', 'Paid in the app: MBW registration ₹8,999'],
+    ]);
+  });
+  it('not in Zoho: a Lead is created first', async () => {
+    const db = fakeDb({ 'app_guests/8888800000': { name: 'Meera' } });
+    const made = [];
+    const deps = {
+      findLeadId: async () => null,
+      createLead: async (f) => (made.push(f), 'L2'),
+      getLeadById: async () => ({ Lead_Status: 'New', Lead_Source: 'App' }),
+      moveToStatus: async () => true,
+      setLeadSource: async () => {
+        throw new Error('should not be called when already App');
+      },
+      addNote: async () => true,
+    };
+    const res = await syncPaymentToZoho(db, { kind: 'registration', phone: '8888800000', programId: 'mc', paymentId: 'pay_m', orderId: 'o', amountPaise: 12900 }, deps);
+    expect(res).toMatchObject({ ok: true, leadId: 'L2', to: 'MC Enrolled' });
+    expect(made[0]).toMatchObject({ Last_Name: 'Meera', Mobile: '+918888800000', Lead_Source: 'App' });
+  });
+  it('a balance payment never creates a Lead or touches Lead Source', async () => {
+    const db = fakeDb({ 'users/u1': { email: 'a@b.c' } });
+    const deps = {
+      findLeadId: async () => null,
+      createLead: async () => {
+        throw new Error('must not create');
+      },
+      getLeadById: async () => null,
+      addNote: async () => true,
+    };
+    const res = await syncPaymentToZoho(db, { uid: 'u1', programId: 'lep', paymentId: 'pay_b', orderId: 'o', amountPaise: 100 }, deps);
+    expect(res.ok).toBe(false);
+  });
+});
+
+import { transitionData } from './paymentZohoSync.js';
+
+describe('Blueprint step fields for a registration', () => {
+  it('fills status, transaction id, date, MC flag and the mandatory Note', () => {
+    const fields = [
+      { api_name: 'MBW_Payment_Status' },
+      { api_name: 'MBW_Payment_Transaction_ID' },
+      { api_name: 'MBW_Registration_Date' },
+      { display_label: 'Notes', data_type: 'notes', mandatory: true },
+      { display_label: 'message', data_type: 'message' },
+    ];
+    const d = transitionData(fields, {}, { kind: 'registration', programId: 'mbw', paymentId: 'pay_1', amountPaise: 899900 });
+    expect(d.MBW_Payment_Status).toBe('Completed');
+    expect(d.MBW_Payment_Transaction_ID).toBe('pay_1');
+    expect(d.MBW_Registration_Date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(d.Notes[0].Note_Title).toBe('Paid in the app: MBW registration ₹8,999');
+    expect(Object.keys(d)).toHaveLength(4);
+  });
+  it('Masterclass: MC ticked, payment Completed, no start date invented', () => {
+    const d = transitionData(
+      [{ api_name: 'MC' }, { api_name: 'MC_Start_Date_Time' }, { api_name: 'Payment_Status' }, { api_name: 'Program_To_Start_With' }],
+      {},
+      { kind: 'registration', programId: 'mc', paymentId: 'pay_2', amountPaise: 12900 }
+    );
+    expect(d).toEqual({ MC: true, Payment_Status: 'Completed' });
+  });
+});
+
+import { pickOpenMasterclass, masterclassRow } from './registrationPayments.js';
+
+describe('Masterclass batch from Zoho Meeting Link Manager', () => {
+  const recs = [
+    { id: '1', Course_Name: 'Iron Lady Leadership Masterclass', Name: 'IL - 2 Day MC :18th December 2026', Status: 'Admission Started', Day_1_Date_and_Time: '2026-12-18T19:00:00+05:30', Day_2_Date_and_Time: '2026-12-19T17:00:00+05:30' },
+    { id: '2', Course_Name: 'Iron Lady Leadership Masterclass', Name: 'IL - 2 Day MC :15th December 2026', Status: 'Admission Closed', Day_1_Date_and_Time: '2026-12-15T19:00:00+05:30', Day_2_Date_and_Time: '2026-12-16T18:30:00+05:30' },
+    { id: '3', Course_Name: '100 Board Members Fast Track Session', Status: 'Admission Started', Day_1_Date_and_Time: '2026-12-16T20:00:00+05:30' },
+    { id: '4', Course_Name: 'Iron Lady Leadership Masterclass', Status: 'Admission Started', Day_1_Date_and_Time: '2026-12-22T19:00:00+05:30', Day_2_Date_and_Time: '2026-12-23T18:30:00+05:30' },
+  ];
+  const now = Date.parse('2026-12-14T12:00:00+05:30');
+  it('the soonest Masterclass with admission open, never a closed one or another course', () => {
+    expect(pickOpenMasterclass(recs, now).id).toBe('1');
+    expect(pickOpenMasterclass(recs, Date.parse('2026-12-18T20:00:00+05:30')).id).toBe('4');
+    expect(pickOpenMasterclass(recs.slice(1, 3), now)).toBe(null);
+  });
+  it('in the app’s shape, India time, with the usual end times', () => {
+    expect(masterclassRow(recs[0])).toEqual({
+      batchId: '1',
+      name: 'IL - 2 Day MC :18th December 2026',
+      day1: '2026-12-18T19:00:00+05:30',
+      date1: '2026-12-18',
+      start1: '19:00',
+      end1: '20:30',
+      date2: '2026-12-19',
+      start2: '17:00',
+      end2: '19:00',
+    });
+  });
+  it('MC Start Date/Time is the batch she paid for', async () => {
+    const { transitionData } = await import('./paymentZohoSync.js');
+    const d = transitionData(
+      [{ api_name: 'MC' }, { api_name: 'MC_Start_Date_Time' }, { api_name: 'Payment_Status' }],
+      {},
+      { kind: 'registration', programId: 'mc', paymentId: 'p', amountPaise: 12900, mcStart: '2026-12-18T19:00:00+05:30' }
+    );
+    expect(d).toEqual({ MC: true, MC_Start_Date_Time: '2026-12-18T19:00:00+05:30', Payment_Status: 'Completed' });
+  });
+});
+
+/** Firestore-like store whose transactions run one at a time, as Firestore's do for one doc. */
+function txDb(data) {
+  const store = { ...data };
+  let chain = Promise.resolve();
+  const ref = (col, id) => ({
+    id,
+    key: `${col}/${id}`,
+    get: async () => ({ exists: Boolean(store[`${col}/${id}`]), data: () => store[`${col}/${id}`] }),
+    set: async (v) => {
+      store[`${col}/${id}`] = { ...(store[`${col}/${id}`] || {}), ...v };
+    },
+    update: async (v) => {
+      store[`${col}/${id}`] = { ...(store[`${col}/${id}`] || {}), ...v };
+    },
+  });
+  return {
+    store,
+    collection: (col) => ({ doc: (id) => ref(col, id) }),
+    runTransaction(fn) {
+      const run = chain.then(() =>
+        fn({
+          get: (r) => r.get(),
+          set: (r, v) => {
+            store[r.key] = { ...(store[r.key] || {}), ...v };
+          },
+        })
+      );
+      chain = run.catch(() => {});
+      return run;
+    },
+  };
+}
+
+describe('A registration payment is recorded once', () => {
+  it('app confirm and webhook together: Zoho is told once', async () => {
+    const { recordRegistrationPaid } = await import('./registrationPayments.js');
+    const db = txDb({
+      'razorpay_orders/order_1': { kind: 'registration', uid: null, phone: '9999900000', programId: 'lep', amountPaise: 299900, status: 'created' },
+      'app_guests/9999900000': { name: 'Asha', zohoLeadId: 'L1' },
+    });
+    const calls = [];
+    const deps = {
+      findLeadId: async () => 'L1',
+      getLeadById: async () => ({ id: 'L1', Lead_Status: 'Follow Up', Lead_Source: 'App' }),
+      updateLead: async () => true,
+      moveToStatus: async (id, lead, to) => calls.push(to),
+      addNote: async () => calls.push('note'),
+    };
+    const snap = { id: 'order_1', ref: db.collection('razorpay_orders').doc('order_1'), data: () => db.store['razorpay_orders/order_1'] };
+    const [a, b] = await Promise.all([
+      recordRegistrationPaid(db, snap, { paymentId: 'pay_1', amountPaise: 299900 }, 'app', deps),
+      recordRegistrationPaid(db, snap, { paymentId: 'pay_1', amountPaise: 299900 }, 'webhook', deps),
+    ]);
+    expect([a.already, b.already].filter(Boolean)).toHaveLength(1);
+    expect(calls).toEqual(['LEP Enrolled', 'note']);
+    expect(db.store['razorpay_payments/pay_1'].kind).toBe('registration');
+    expect(db.store['app_guests/9999900000'].registrations.lep.paymentId).toBe('pay_1');
+    // The nightly check later finds it already recorded.
+    const again = await recordRegistrationPaid(db, snap, { paymentId: 'pay_1', amountPaise: 299900 }, 'razorpay-check', deps);
+    expect(again.already).toBe(true);
+  });
+});

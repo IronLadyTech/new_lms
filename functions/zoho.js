@@ -1354,6 +1354,21 @@ async function addLeadNote(leadId, title, content) {
   return true;
 }
 
+/** Recent Meeting Link Manager records (Masterclass and other batches), newest first. */
+async function listMeetingLinks(perPage = 30) {
+  const token = await getAccessToken();
+  if (!token) throw new Error('Unable to obtain Zoho access token');
+  const fields = 'Name,Course_Name,Status,Day_1_Date_and_Time,Day_2_Date_and_Time';
+  const res = await zohoApiFetch(
+    `${getApiDomain()}/crm/v2/Meeting_Link_Manager?fields=${fields}&per_page=${perPage}&sort_by=Modified_Time&sort_order=desc`,
+    { headers: { Authorization: `Zoho-oauthtoken ${token}` } }
+  );
+  if (res.status === 204) return [];
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body?.message || `Meeting Link Manager HTTP ${res.status}`);
+  return body.data || [];
+}
+
 /** What paymentZohoSync needs: find her Lead (stored id, Firebase UID, email, mobile), read, update, note. */
 function paymentSyncDeps() {
   return {
@@ -1370,6 +1385,19 @@ function paymentSyncDeps() {
     },
     getLeadById,
     updateLead: (id, fields) => updateLeadByIdResilient(id, fields),
+    createLead,
+    /** Lead Source only, with no workflows: a source change must not start CRM automations. */
+    async setLeadSource(leadId, source) {
+      const token = await getAccessToken();
+      const res = await zohoApiFetch(`${getApiDomain()}/crm/v2/${getModule()}/${leadId}`, {
+        method: 'PUT',
+        headers: { Authorization: `Zoho-oauthtoken ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: [{ Lead_Source: source }], trigger: [] }),
+      });
+      const row = (await res.json().catch(() => ({})))?.data?.[0];
+      if (!res.ok || row?.status === 'error') throw new Error(row?.message || `HTTP ${res.status}`);
+      return true;
+    },
     addNote: addLeadNote,
     /**
      * Lead Status runs through a Blueprint: perform the step to `to` with the payment fields
@@ -1379,23 +1407,38 @@ function paymentSyncDeps() {
       const { transitionData, pickTransition } = require('./paymentZohoSync');
       const token = await getAccessToken();
       const url = `${getApiDomain()}/crm/v2/${getModule()}/${leadId}/actions/blueprint`;
-      const got = await zohoApiFetch(url, { headers: { Authorization: `Zoho-oauthtoken ${token}` } });
-      const bp = got.ok && got.status !== 204 ? (await got.json().catch(() => null))?.blueprint : null;
-      const step = pickTransition(bp?.transitions, to);
+      const steps = async () => {
+        const got = await zohoApiFetch(url, { headers: { Authorization: `Zoho-oauthtoken ${token}` } });
+        return got.ok && got.status !== 204 ? (await got.json().catch(() => null))?.blueprint : null;
+      };
+      const run = async (step) => {
+        const res = await zohoApiFetch(url, {
+          method: 'PUT',
+          headers: { Authorization: `Zoho-oauthtoken ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ blueprint: [{ transition_id: step.id, data: transitionData(step.fields, lead, payment) }] }),
+        });
+        const body = await res.json().catch(() => ({}));
+        const row = body?.data?.[0] || body;
+        if (!res.ok || (row?.status && row.status !== 'success'))
+          throw new Error(`Zoho Blueprint step "${step.name}" failed: ${String(row?.message || row?.code || `HTTP ${res.status}`).slice(0, 200)} ${JSON.stringify(row?.details || '').slice(0, 200)}`);
+      };
+      let bp = await steps();
+      let step = pickTransition(bp?.transitions, to);
+      // A "New" Lead has no step to any Enrolled: the Blueprint goes New → Follow Up first.
+      if (!step && payment?.kind === 'registration') {
+        const via = pickTransition(bp?.transitions, 'Follow Up');
+        if (via) {
+          await run(via);
+          bp = await steps();
+          step = pickTransition(bp?.transitions, to);
+        }
+      }
       if (!step) {
         if (bp?.transitions?.length)
           throw new Error(`Zoho Blueprint has no step to "${to}" from "${lead?.Lead_Status || '-'}" (steps: ${bp.transitions.map((t) => t.name).join(', ')})`);
         return updateLeadByIdResilient(leadId, { Lead_Status: to });
       }
-      const res = await zohoApiFetch(url, {
-        method: 'PUT',
-        headers: { Authorization: `Zoho-oauthtoken ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ blueprint: [{ transition_id: step.id, data: transitionData(step.fields, lead, payment) }] }),
-      });
-      const body = await res.json().catch(() => ({}));
-      const row = body?.data?.[0] || body;
-      if (!res.ok || (row?.status && row.status !== 'success'))
-        throw new Error(`Zoho Blueprint step "${step.name}" failed: ${String(row?.message || row?.code || `HTTP ${res.status}`).slice(0, 200)} ${JSON.stringify(row?.details || '').slice(0, 200)}`);
+      await run(step);
       return true;
     },
   };
@@ -1403,6 +1446,7 @@ function paymentSyncDeps() {
 
 module.exports = {
   paymentSyncDeps,
+  listMeetingLinks,
   addLeadNote,
   /** Zoho + Firestore helpers the batch syncs share (used by zohoCmsSync). */
   buildBatchSyncDeps,
