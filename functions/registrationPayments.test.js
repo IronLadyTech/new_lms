@@ -246,3 +246,40 @@ describe('A registration payment is recorded once', () => {
     expect(again.already).toBe(true);
   });
 });
+
+describe('Lead Source', () => {
+  it('stays as it was when the payment does not move her status', async () => {
+    const db = fakeDb({ 'app_guests/8309800000': { name: 'Y', zohoLeadId: 'L9' } });
+    const calls = [];
+    const res = await syncPaymentToZoho(
+      db,
+      { kind: 'registration', phone: '8309800000', programId: 'mc', paymentId: 'pay_s', orderId: 'o', amountPaise: 12900 },
+      {
+        findLeadId: async () => 'L9',
+        getLeadById: async () => ({ id: 'L9', Lead_Status: 'MBW started', Lead_Source: 'Website leads - 100BM' }),
+        updateLead: async () => true,
+        moveToStatus: async () => calls.push('move'),
+        setLeadSource: async () => calls.push('source'),
+        addNote: async () => calls.push('note'),
+      }
+    );
+    expect(res.ok).toBe(true);
+    expect(calls).toEqual(['note']);
+  });
+});
+
+describe('A Lead in another programme', () => {
+  it('is never moved down or sideways while active', () => {
+    expect(registeredLeadStatus('lep', 'MBW started')).toBe(null);
+    expect(registeredLeadStatus('lep', '100 BM Enrolled')).toBe(null);
+    expect(registeredLeadStatus('100bm', 'LEP Started')).toBe(null);
+    expect(registeredLeadStatus('mbw', '100 BM started')).toBe(null);
+    expect(registeredLeadStatus('lep', 'MBW Completed')).toBe(null);
+  });
+  it('moves up after completing a lower one', () => {
+    expect(registeredLeadStatus('100bm', 'LEP Completed')).toBe('100 BM Enrolled');
+    expect(registeredLeadStatus('mbw', 'LEP Completed')).toBe('MBW Enrolled');
+    expect(registeredLeadStatus('lep', 'MC Enrolled')).toBe('LEP Enrolled');
+    expect(registeredLeadStatus('lep', 'GA MC Completed')).toBe('LEP Enrolled');
+  });
+});

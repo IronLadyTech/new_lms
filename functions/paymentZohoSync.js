@@ -19,6 +19,8 @@ const STARTED = { lep: 'LEP Started', '100bm': '100 BM started', mbw: 'MBW start
 /** Registration fee paid in the app (registrationPayments): the Lead becomes "<Program> Enrolled". */
 const ENROLLED = { mc: 'MC Enrolled', lep: 'LEP Enrolled', '100bm': '100 BM Enrolled', mbw: 'MBW Enrolled' };
 const PROGRAM = { mc: /^((ga|wm)\s+)?mc\b/i, lep: /^lep\b/i, '100bm': /^100\s*bm\b/i, mbw: /^mbw\b/i };
+/** Order of the programmes: a Lead only moves up. */
+const RANK = { mc: 0, lep: 1, '100bm': 2, mbw: 2 };
 const TITLE = { mc: 'Masterclass', lep: 'LEP', '100bm': '100BM', mbw: 'MBW' };
 const ANY_PROGRAM = /^(((ga|wm)\s+)?mc|lep|100\s*bm|mbw)\b.*\b(enrol|start|complete)/i;
 /** Lead Source for anyone who registers through the app. */
@@ -37,7 +39,7 @@ function paidLeadStatus(programId, current) {
 /**
  * The Lead Status after a registration fee, or null to leave it. Pure.
  * Never backwards: a Lead already Enrolled, Started or Completed for that programme, or in a
- * refund, keeps its status. The Masterclass is the first step, so a Lead already in any
+ * refund, or active in another programme, keeps its status. The Masterclass is the first step, so a Lead already in any
  * programme keeps its status when she books a Masterclass.
  */
 function registeredLeadStatus(programId, current) {
@@ -47,6 +49,12 @@ function registeredLeadStatus(programId, current) {
   if (/refund/i.test(s)) return null;
   if (PROGRAM[programId].test(s) && /(enrol|start|complete)/i.test(s)) return null;
   if (programId === 'mc' && ANY_PROGRAM.test(s)) return null;
+  // Already in another programme (LEP, 100BM, MBW): only someone who has completed a lower
+  // one moves up. "MBW started" paying for LEP keeps MBW; "LEP Completed" paying 100BM moves.
+  const now = Object.keys(RANK).find((k) => k !== 'mc' && PROGRAM[k].test(s));
+  if (now && /(enrol|start|complete)/i.test(s)) {
+    if (!/complete/i.test(s) || RANK[programId] <= RANK[now]) return null;
+  }
   return target;
 }
 
@@ -104,7 +112,9 @@ async function syncPaymentToZoho(db, payment, deps = defaultDeps()) {
       if (deps.moveToStatus) await deps.moveToStatus(leadId, lead, to, payment);
       else await deps.updateLead(leadId, { Lead_Status: to });
     }
-    if (registration && deps.setLeadSource && lead?.Lead_Source !== APP_SOURCE) {
+    // Lead Source becomes App only when this payment enrolled her: a Lead already further on
+    // keeps the source that brought her.
+    if (registration && to && deps.setLeadSource && lead?.Lead_Source !== APP_SOURCE) {
       await deps.setLeadSource(leadId, APP_SOURCE).catch((e) => console.warn('Lead Source not set', e.message));
     }
     const note = paymentNote({ ...payment, from, to, at: new Date() });
