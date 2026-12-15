@@ -7,6 +7,7 @@ const ilUsers = require('./zohoIlUsers');
 const provisioning = require('./zohoProvisioning');
 const { classifyGuest, recordGuestVisit } = require('./appGuests');
 const { inferFromLeadStatus } = require('./zohoFieldMap');
+const { PAYMENT_STATUS, accessTierFromPaymentStatus, maxPaymentStatus } = require('./accessTiers');
 
 function normalizePhoneE164(raw) {
   const digits = String(raw || '').replace(/\D/g, '');
@@ -104,6 +105,116 @@ function displayNameFromIlUser(ilUser, email) {
 function phoneDocId(phoneE164) {
   const digits = String(phoneE164 || '').replace(/\D/g, '');
   return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
+/** Programmes whose registration fee, paid in the app, gives her the registered screens. */
+const APP_PROGRAMS = ['lep', '100bm', 'mbw'];
+
+/**
+ * What this number registered for in the app (registrationPayments: app_guests/{mobile}).
+ * A programme Zoho says was refunded no longer counts. Null when there is none.
+ */
+async function appRegistration(db, phone, deps) {
+  const ref = db.collection('app_guests').doc(phoneDocId(phone));
+  const guest = (await ref.get()).data() || {};
+  let programs = APP_PROGRAMS.filter((id) => guest.registrations?.[id]?.paymentId);
+  if (programs.length && deps.searchLeadsByPhone) {
+    try {
+      const refunded = (await deps.searchLeadsByPhone(phone))
+        .map((l) => inferFromLeadStatus(l.status))
+        .filter((s) => s?.refund === 'completed')
+        .map((s) => s.program);
+      programs = programs.filter((id) => !refunded.includes(id));
+    } catch (err) {
+      console.warn('appRegistration lead lookup:', err.message);
+    }
+  }
+  return programs.length ? { ref, guest, programs } : null;
+}
+
+/**
+ * She paid a registration fee in the app but Zoho has no email for her (app guests give a name
+ * and a mobile only), so there is no email account to open. Her account is then held by her
+ * mobile number. When CX add the email in Zoho, the same account gets it (attachEmail).
+ */
+async function openAppRegistrationAccount(db, phone, reg, deps) {
+  const auth = deps.auth || admin.auth();
+  const find = (p) => p.catch((err) => (err?.code === 'auth/user-not-found' ? null : Promise.reject(err)));
+  const { ref, guest, programs } = reg;
+  const displayName = String(guest.name || guest.zohoLeadName || '').trim();
+  let user = guest.accountUid ? await find(auth.getUser(guest.accountUid)) : null;
+  if (!user) user = await find(auth.getUserByPhoneNumber(phone));
+  if (!user) user = await auth.createUser({ phoneNumber: phone, ...(displayName ? { displayName } : {}) });
+
+  const userRef = db.collection('users').doc(user.uid);
+  const prev = (await userRef.get()).data() || {};
+  const programAccess = {};
+  for (const id of programs) {
+    programAccess[id] = {
+      paymentStatus: maxPaymentStatus(prev.programAccess?.[id]?.paymentStatus, PAYMENT_STATUS.REGISTER),
+      registrationPaymentId: guest.registrations[id].paymentId,
+      registrationPaidAt: guest.registrations[id].paidAt || null,
+    };
+  }
+  const paymentStatus = maxPaymentStatus(prev.paymentStatus, PAYMENT_STATUS.REGISTER);
+  const leadId = prev.zohoLeadId || guest.zohoLeadId || null;
+  const profile = {
+    phoneNumber: phone,
+    ...(prev.displayName || !displayName ? {} : { displayName }),
+    ...(prev.role ? {} : { role: 'student', blocked: false, enrolledCourses: [], streak: 0, createdAt: new Date() }),
+    program: prev.program || programs[0],
+    programs: Array.from(new Set([...(prev.programs || []), ...programs])),
+    programAccess,
+    registrations: { ...guest.registrations, ...(prev.registrations || {}) },
+    paymentStatus,
+    accessTier: accessTierFromPaymentStatus(paymentStatus),
+    ...(leadId ? { zohoLeadId: leadId } : {}),
+    // From Zoho's own record: must not start a sync back to Zoho (onUserProfileZohoSync).
+    zohoWriteOrigin: 'zoho',
+    zohoWriteOriginAt: Date.now(),
+    updatedAt: new Date(),
+  };
+  await userRef.set(profile, { merge: true });
+  await ref.set({ accountUid: user.uid, updatedAt: new Date() }, { merge: true });
+  const enrol = deps.ensureCourseEnrollment || provisioning.ensureCourseEnrollment;
+  for (const id of programs) {
+    try {
+      await enrol(db, user.uid, (await userRef.get()).data() || {}, id);
+    } catch (err) {
+      console.warn('openAppRegistrationAccount course:', err.message);
+    }
+  }
+  const token = await auth.createCustomToken(user.uid);
+  return { ok: true, guest: false, phone, email: prev.email || '', uid: user.uid, token, cmsBatchId: null };
+}
+
+/** The email arrived in Zoho later: give it to the account she already uses in the app. */
+async function attachEmail(db, phone, email) {
+  const guest = (await db.collection('app_guests').doc(phoneDocId(phone)).get()).data() || {};
+  if (!guest.accountUid) return null;
+  try {
+    // Only an account that has no email yet: never change the one she signs in with.
+    if ((await admin.auth().getUser(guest.accountUid)).email) return null;
+    return await admin.auth().updateUser(guest.accountUid, { email });
+  } catch (err) {
+    console.warn('attachEmail:', err.message);
+    return null;
+  }
+}
+
+/** Her app payments (receipts, Masterclass links) follow her from guest to learner account. */
+async function carryRegistrations(db, phone, uid) {
+  try {
+    const ref = db.collection('app_guests').doc(phoneDocId(phone));
+    const regs = (await ref.get()).data()?.registrations;
+    if (!regs || !Object.keys(regs).length) return;
+    const userRef = db.collection('users').doc(uid);
+    const have = (await userRef.get()).data()?.registrations || {};
+    await userRef.set({ registrations: { ...regs, ...have } }, { merge: true });
+    await ref.set({ accountUid: uid }, { merge: true });
+  } catch (err) {
+    console.warn('carryRegistrations:', err.message);
+  }
 }
 
 /** CMS-only test seat (no Zoho IL_Users) — doc id = last 10 digits of mobile. */
@@ -264,11 +375,15 @@ async function resolvePhoneAccess(db, phoneRaw, deps) {
 
   if (!ilUser || !(await hasProgrammeSeat(db, phone, ilUser, deps))) {
     if (cmsEnroll) return provisionFromCmsEnrollment(db, phone, cmsEnroll);
+    const paidInApp = await appRegistration(db, phone, deps);
+    if (paidInApp) return openAppRegistrationAccount(db, phone, paidInApp, deps);
     return guestAccess(db, phone, deps);
   }
 
   const email = emailFromIlUser(ilUser);
   if (!email) {
+    const paidInApp = await appRegistration(db, phone, deps);
+    if (paidInApp) return openAppRegistrationAccount(db, phone, paidInApp, deps);
     // Do not stop her: guest flow now, and CX sees the number to fix in Zoho.
     return guestAccess(
       db,
@@ -279,7 +394,7 @@ async function resolvePhoneAccess(db, phoneRaw, deps) {
   }
 
   const displayName = displayNameFromIlUser(ilUser, email);
-  let authUser = await provisioning.getAuthUserByEmail(email);
+  let authUser = (await provisioning.getAuthUserByEmail(email)) || (await attachEmail(db, phone, email));
   if (!authUser) {
     try {
       authUser = await admin.auth().createUser({
@@ -348,6 +463,8 @@ async function resolvePhoneAccess(db, phoneRaw, deps) {
     },
     { merge: true }
   );
+
+  await carryRegistrations(db, phone, authUser.uid);
 
   // A CMS test seat must not run after a real IL Users enrolment. The overlay
   // wrote programAccess as a single LEP map, which replaced MBW and 100BM on
@@ -519,6 +636,8 @@ async function claimPhoneAccess(db, idToken, deps) {
 module.exports = {
   normalizePhoneE164,
   hasProgrammeSeat,
+  appRegistration,
+  openAppRegistrationAccount,
   resolvePhoneAccess,
   claimPhoneAccess,
   updateMyWelcomeProfile,

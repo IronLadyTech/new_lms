@@ -194,11 +194,59 @@ function alreadyRegistered(who, programId) {
   return s === PAYMENT_STATUS.REGISTER || s === PAYMENT_STATUS.PAID;
 }
 
+/**
+ * Payments Razorpay took for her that never reached us (the app was closed, or lost the answer
+ * from UPI): asks Razorpay about her own unpaid orders of the last 2 days and records what was
+ * captured. Runs when the app asks for her registrations and before a new order, so she is not
+ * asked to pay twice and does not wait for the nightly check. Returns how many were recorded.
+ */
+async function recoverMissedPayments(db, who, deps = {}) {
+  const [field, value] = who.uid ? ['uid', who.uid] : ['phone', who.key];
+  let found = 0;
+  try {
+    const snap = await db.collection(ORDERS).where(field, '==', value).get();
+    const open = snap.docs
+      .filter((d) => {
+        const o = d.data() || {};
+        return (
+          o.kind === 'registration' &&
+          o.status !== 'paid' &&
+          (who.uid || !o.uid) &&
+          Date.now() - millis(o.createdAt) < 2 * 24 * 3600 * 1000
+        );
+      })
+      .sort((a, b) => millis(b.data().createdAt) - millis(a.data().createdAt))
+      .slice(0, 5);
+    for (const d of open) {
+      const { testKeys, getKeys, razorpayClient, paidAtOf } = rp();
+      const ask = (id) => {
+        const keys = d.data().testMode ? testKeys() : getKeys();
+        return razorpayClient(keys.keyId, keys.keySecret).orders.fetchPayments(id);
+      };
+      const list = deps.orderPayments || ask;
+      const pay = ((await list(d.id))?.items || []).find((p) => p.status === 'captured');
+      if (!pay) continue;
+      await recordRegistrationPaid(
+        db,
+        d,
+        { paymentId: pay.id, amountPaise: pay.amount, paidAt: paidAtOf(pay) },
+        'recovered',
+        deps.zoho
+      );
+      found += 1;
+    }
+  } catch (err) {
+    console.warn('recoverMissedPayments:', err?.error?.description || err?.message);
+  }
+  return found;
+}
+
 async function createRegistrationOrder(request, db) {
   const programId = String(request.data?.programId || '').toLowerCase();
   const fee = REGISTRATION[programId];
   if (!fee) throw new HttpsError('invalid-argument', 'Unknown programme');
-  const who = await payer(request, db);
+  let who = await payer(request, db);
+  if (!alreadyRegistered(who, programId) && (await recoverMissedPayments(db, who))) who = await payer(request, db);
   if (alreadyRegistered(who, programId))
     throw new HttpsError('already-exists', `You are already registered for the ${fee.title}.`);
   // The Masterclass is sold for the batch open in Zoho now; none open → no payment.
@@ -249,16 +297,22 @@ async function createRegistrationOrder(request, db) {
   };
 }
 
+/** She already holds a receipt for this programme from another payment: that one stays. Pure. */
+function otherReceipt(entry, paymentId) {
+  return Boolean(entry?.paymentId && entry.paymentId !== paymentId);
+}
+
 /** Her record says she is registered: Firestore user (learner) or guest record. */
-async function markRegistered(db, order, paymentId) {
-  const entry = { paidAt: new Date(), paymentId, orderId: order.orderId, amountPaise: order.amountPaise };
+async function markRegistered(db, order, paymentId, paidAt) {
+  const entry = { paidAt, paymentId, orderId: order.orderId, amountPaise: order.amountPaise };
   const pid = order.programId;
   if (order.uid) {
     const ref = db.collection('users').doc(order.uid);
     const snap = await ref.get();
     if (!snap.exists) return;
     const profile = snap.data() || {};
-    const updates = { updatedAt: new Date(), [`registrations.${pid}`]: entry };
+    const updates = { updatedAt: new Date() };
+    if (!otherReceipt(profile.registrations?.[pid], paymentId)) updates[`registrations.${pid}`] = entry;
     if (pid !== 'mc') {
       updates[`programAccess.${pid}.paymentStatus`] = maxPaymentStatus(
         profile.programAccess?.[pid]?.paymentStatus,
@@ -272,10 +326,12 @@ async function markRegistered(db, order, paymentId) {
     return;
   }
   if (order.phone) {
-    await db
-      .collection(GUESTS)
-      .doc(order.phone)
-      .set({ registrations: { [pid]: entry }, updatedAt: new Date() }, { merge: true });
+    const ref = db.collection(GUESTS).doc(order.phone);
+    const guest = (await ref.get()).data() || {};
+    if (otherReceipt(guest.registrations?.[pid], paymentId)) return;
+    // She has since opened her learner account: the payment belongs there too.
+    if (guest.accountUid) await markRegistered(db, { ...order, uid: guest.accountUid }, paymentId, paidAt);
+    await ref.set({ registrations: { [pid]: entry }, updatedAt: new Date() }, { merge: true });
   }
 }
 
@@ -283,7 +339,7 @@ async function markRegistered(db, order, paymentId) {
  * A captured registration payment, recorded once: order paid, payment saved, her record
  * marked, Zoho updated. Shared by the app's verify, the webhook and the nightly check.
  */
-async function recordRegistrationPaid(db, orderSnap, { paymentId, amountPaise }, source, zohoDeps) {
+async function recordRegistrationPaid(db, orderSnap, { paymentId, amountPaise, paidAt = new Date() }, source, zohoDeps) {
   const payRef = db.collection(PAYMENTS).doc(paymentId);
   // The app's verify and Razorpay's webhook arrive together: only one of them records it and
   // tells Zoho. A claim older than 10 minutes with no payment saved was cut off: take it over.
@@ -292,7 +348,7 @@ async function recordRegistrationPaid(db, orderSnap, { paymentId, amountPaise },
     const cur = o.data() || {};
     if (paid.exists && cur.status === 'paid') return null;
     if (cur.claimedAt && Date.now() - millis(cur.claimedAt) < 10 * 60 * 1000) return null;
-    tx.set(orderSnap.ref, { status: 'paid', paymentId, paidAt: new Date(), via: source, claimedAt: new Date() }, { merge: true });
+    tx.set(orderSnap.ref, { status: 'paid', paymentId, paidAt, via: source, claimedAt: new Date() }, { merge: true });
     return cur;
   });
   if (!claim) return { already: true };
@@ -307,13 +363,14 @@ async function recordRegistrationPaid(db, orderSnap, { paymentId, amountPaise },
       programId: order.programId,
       amountPaise: amountPaise ?? order.amountPaise,
       ...(order.mcBatch ? { mcStart: order.mcBatch.day1, mcBatchId: order.mcBatch.id } : {}),
+      paidAt,
       verifiedAt: new Date(),
       source,
       ...(order.testMode ? { testMode: true } : {}),
     },
     { merge: true }
   );
-  await markRegistered(db, order, paymentId);
+  await markRegistered(db, order, paymentId, paidAt);
   const { syncPaymentToZoho } = require('./paymentZohoSync');
   const zoho = await syncPaymentToZoho(db, {
     kind: 'registration',
@@ -324,6 +381,7 @@ async function recordRegistrationPaid(db, orderSnap, { paymentId, amountPaise },
     orderId: order.orderId,
     amountPaise: amountPaise ?? order.amountPaise,
     mcStart: order.mcBatch?.day1 || null,
+    paidAt,
     testMode: Boolean(order.testMode),
   }, zohoDeps);
   return { zoho };
@@ -342,12 +400,13 @@ async function verifyRegistrationPayment(request, db) {
     : phoneKey(request.data?.phone) === order.phone;
   if (!owner) throw new HttpsError('permission-denied', 'Order does not belong to you');
 
-  const { testKeys, getKeys, verifySignature } = rp();
+  const { testKeys, getKeys, verifySignature, fetchPaidAt } = rp();
   const secret = order.testMode ? testKeys()?.keySecret : getKeys().keySecret;
   if (!secret || !verifySignature(orderId, paymentId, signature, secret))
     throw new HttpsError('permission-denied', 'Payment verification failed');
 
-  const res = await recordRegistrationPaid(db, orderSnap, { paymentId, amountPaise: order.amountPaise }, 'app');
+  const paidAt = await fetchPaidAt(paymentId, Boolean(order.testMode));
+  const res = await recordRegistrationPaid(db, orderSnap, { paymentId, amountPaise: order.amountPaise, paidAt }, 'app');
   const mc = order.programId === 'mc' ? await masterclassJoiningFor(order.mcBatch?.id) : null;
   return {
     ok: true,
@@ -355,7 +414,7 @@ async function verifyRegistrationPayment(request, db) {
     orderId,
     programId: order.programId,
     amountPaise: order.amountPaise,
-    paidAt: new Date().toISOString(),
+    paidAt: paidAt.toISOString(),
     testMode: Boolean(order.testMode),
     ...(mc ? { mc } : {}),
     zoho: res.zoho ? { ok: Boolean(res.zoho.ok), to: res.zoho.to || null } : null,
@@ -367,7 +426,8 @@ async function verifyRegistrationPayment(request, db) {
  * receipt details and, for a Masterclass not yet over, the evenings and links.
  */
 async function getMyRegistrations(request, db, deps = null) {
-  const who = await payer(request, db);
+  let who = await payer(request, db);
+  if (await recoverMissedPayments(db, who, deps || {})) who = await payer(request, db);
   const out = {};
   for (const [programId, entry] of Object.entries(who.registrations || {})) {
     if (!REGISTRATION[programId] || !entry?.paymentId) continue;
@@ -393,6 +453,7 @@ async function getMyRegistrations(request, db, deps = null) {
 module.exports = {
   REGISTRATION,
   getMyRegistrations,
+  recoverMissedPayments,
   pickOpenMasterclass,
   masterclassRow,
   openMasterclass,

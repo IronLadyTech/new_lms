@@ -188,6 +188,23 @@ function verifySignature(orderId, paymentId, signature, keySecret) {
   return expected === signature;
 }
 
+/** When she paid, by Razorpay's clock (seconds), not when we heard of it. Pure. */
+function paidAtOf(payment) {
+  const s = Number(payment?.created_at);
+  return Number.isFinite(s) && s > 0 ? new Date(s * 1000) : new Date();
+}
+
+/** The same for a payment the app just confirmed: asks Razorpay; now, if it does not answer. */
+async function fetchPaidAt(paymentId, testMode) {
+  try {
+    const keys = testMode ? testKeys() : getKeys();
+    return paidAtOf(await razorpayClient(keys.keyId, keys.keySecret).payments.fetch(paymentId));
+  } catch (err) {
+    console.warn('fetchPaidAt:', err?.error?.description || err?.message);
+    return new Date();
+  }
+}
+
 async function markProgrammePaid(db, uid, programId, paymentMeta) {
   const userRef = db.collection('users').doc(uid);
   const snap = await userRef.get();
@@ -196,7 +213,7 @@ async function markProgrammePaid(db, uid, programId, paymentMeta) {
   const updates = {
     updatedAt: new Date(),
     [`programAccess.${programId}.paymentStatus`]: PAYMENT_STATUS.PAID,
-    [`programAccess.${programId}.fullPaidAt`]: new Date(),
+    [`programAccess.${programId}.fullPaidAt`]: paymentMeta.paidAt || new Date(),
     [`programAccess.${programId}.razorpayPaymentId`]: paymentMeta.paymentId,
     [`programAccess.${programId}.razorpayOrderId`]: paymentMeta.orderId,
   };
@@ -239,10 +256,11 @@ async function verifyPayment(request, db, keyId, keySecret) {
     throw new HttpsError('permission-denied', 'Payment verification failed');
   }
 
+  const paidAt = await fetchPaidAt(paymentId, Boolean(order.testMode));
   await orderRef.update({
     status: 'paid',
     paymentId,
-    paidAt: new Date(),
+    paidAt,
   });
 
   await db.collection(PAYMENTS).doc(paymentId).set({
@@ -251,6 +269,7 @@ async function verifyPayment(request, db, keyId, keySecret) {
     uid,
     programId: order.programId || programId,
     amountPaise: order.amountPaise,
+    paidAt,
     verifiedAt: new Date(),
     source: 'app',
     ...(order.testMode ? { testMode: true } : {}),
@@ -259,6 +278,7 @@ async function verifyPayment(request, db, keyId, keySecret) {
   await markProgrammePaid(db, uid, order.programId || programId, {
     paymentId,
     orderId,
+    paidAt,
   });
   // Zoho: Lead Status Enrolled → Started, and a Note with the payment for CX.
   await syncPaymentToZoho(db, {
@@ -267,6 +287,7 @@ async function verifyPayment(request, db, keyId, keySecret) {
     paymentId,
     orderId,
     amountPaise: order.amountPaise,
+    paidAt,
     testMode: Boolean(order.testMode),
   });
 
@@ -290,17 +311,18 @@ function verifyWebhookSignature(rawBody, signature, webhookSecret) {
  */
 async function recordPaidPayment(db, orderSnap, payment, source) {
   const order = orderSnap.data();
+  const paidAt = paidAtOf(payment);
   // A registration fee books her place; it never counts as the full programme payment.
   if (order.kind === 'registration') {
     return require('./registrationPayments').recordRegistrationPaid(
       db,
       orderSnap,
-      { paymentId: payment.id, amountPaise: payment.amount },
+      { paymentId: payment.id, amountPaise: payment.amount, paidAt },
       source
     );
   }
   await orderSnap.ref.set(
-    { status: 'paid', paymentId: payment.id, paidAt: new Date(), ...(source === 'webhook' ? { webhook: true } : { recoveredBy: source }) },
+    { status: 'paid', paymentId: payment.id, paidAt, ...(source === 'webhook' ? { webhook: true } : { recoveredBy: source }) },
     { merge: true }
   );
   await db.collection(PAYMENTS).doc(payment.id).set(
@@ -310,19 +332,21 @@ async function recordPaidPayment(db, orderSnap, payment, source) {
       uid: order.uid,
       programId: order.programId,
       amountPaise: payment.amount,
+      paidAt,
       verifiedAt: new Date(),
       source,
       ...(order.testMode ? { testMode: true } : {}),
     },
     { merge: true }
   );
-  await markProgrammePaid(db, order.uid, order.programId, { paymentId: payment.id, orderId: payment.order_id });
+  await markProgrammePaid(db, order.uid, order.programId, { paymentId: payment.id, orderId: payment.order_id, paidAt });
   await syncPaymentToZoho(db, {
     uid: order.uid,
     programId: order.programId,
     paymentId: payment.id,
     orderId: payment.order_id,
     amountPaise: payment.amount,
+    paidAt,
     testMode: Boolean(order.testMode),
   });
 }
@@ -416,6 +440,8 @@ async function handleWebhook(req, db, keySecret, webhookSecret) {
 
 module.exports = {
   getKeys,
+  paidAtOf,
+  fetchPaidAt,
   razorpayClient,
   verifySignature,
   resolveBalancePaise,

@@ -337,3 +337,69 @@ describe('Her registrations on a new phone', () => {
     await expect(getMyRegistrations({ data: { phone: '9000000000' } }, fakeDb({}))).rejects.toThrow();
   });
 });
+
+describe('The payment time is when she paid, not when we recorded it', () => {
+  const PAID = 1797266079; // 14 Dec 2026, 10:04:39 PM IST
+  const zoho = (notes) => ({
+    findLeadId: async () => 'L1',
+    getLeadById: async () => ({ id: 'L1', Lead_Status: 'Follow Up', Lead_Source: 'App' }),
+    updateLead: async () => true,
+    moveToStatus: async () => true,
+    addNote: async (id, title, content) => notes.push(content),
+  });
+  /** txDb with the one query recoverMissedPayments makes. */
+  function queryDb(data) {
+    const db = txDb(data);
+    const base = db.collection;
+    db.collection = (col) => ({
+      ...base(col),
+      where: (field, op, value) => ({
+        get: async () => ({
+          docs: Object.keys(db.store)
+            .filter((k) => k.startsWith(`${col}/`) && db.store[k][field] === value)
+            .map((k) => ({ id: k.split('/')[1], ref: base(col).doc(k.split('/')[1]), data: () => db.store[k] })),
+        }),
+      }),
+    });
+    return db;
+  }
+  const guest = { name: 'Asha', zohoLeadId: 'L1', lastSeenAt: new Date() };
+  const order = { kind: 'registration', uid: null, phone: '9999900000', programId: 'mc', amountPaise: 12900, status: 'created', createdAt: new Date() };
+
+  it('a missed payment is found when she opens the app, with its own time everywhere', async () => {
+    const { getMyRegistrations } = await import('./registrationPayments.js');
+    const db = queryDb({ 'app_guests/9999900000': guest, 'razorpay_orders/order_1': { ...order } });
+    const notes = [];
+    const res = await getMyRegistrations({ data: { phone: '9999900000' } }, db, {
+      orderPayments: async () => ({ items: [{ id: 'pay_x', status: 'failed' }, { id: 'pay_1', status: 'captured', amount: 12900, created_at: PAID }] }),
+      zoho: zoho(notes),
+    });
+    expect(res.registrations.mc.paymentId).toBe('pay_1');
+    expect(res.registrations.mc.paidAt).toBe(new Date(PAID * 1000).toISOString());
+    expect(db.store['razorpay_payments/pay_1'].paidAt.getTime()).toBe(PAID * 1000);
+    expect(notes[0]).toContain('2026-12-14 22:04 IST');
+  });
+  it('an unpaid order is left alone', async () => {
+    const { recoverMissedPayments } = await import('./registrationPayments.js');
+    const db = queryDb({ 'razorpay_orders/order_1': { ...order } });
+    const n = await recoverMissedPayments(db, { uid: null, key: '9999900000' }, { orderPayments: async () => ({ items: [{ id: 'p', status: 'failed' }] }) });
+    expect(n).toBe(0);
+    expect(db.store['razorpay_orders/order_1'].status).toBe('created');
+  });
+  it('a second payment found later does not replace her receipt', async () => {
+    const { recordRegistrationPaid } = await import('./registrationPayments.js');
+    const db = queryDb({
+      'app_guests/9999900000': { ...guest, registrations: { mc: { paymentId: 'pay_card', orderId: 'order_2' } } },
+      'razorpay_orders/order_1': { ...order },
+    });
+    const snap = { id: 'order_1', ref: db.collection('razorpay_orders').doc('order_1') };
+    await recordRegistrationPaid(db, snap, { paymentId: 'pay_upi', amountPaise: 12900, paidAt: new Date(PAID * 1000) }, 'razorpay-check', zoho([]));
+    expect(db.store['app_guests/9999900000'].registrations.mc.paymentId).toBe('pay_card');
+    expect(db.store['razorpay_payments/pay_upi'].paymentId).toBe('pay_upi');
+  });
+  it('the registration date in Zoho is the day she paid', async () => {
+    const { transitionData, directFields } = await import('./paymentZohoSync.js');
+    const d = transitionData(directFields('lep'), {}, { kind: 'registration', programId: 'lep', paymentId: 'p', paidAt: new Date(PAID * 1000) });
+    expect(d.LEP_Registration_Date).toBe('2026-12-14');
+  });
+});

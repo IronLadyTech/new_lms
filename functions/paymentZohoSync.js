@@ -63,6 +63,13 @@ function rupees(paise) {
   return n > 0 ? `₹${n.toLocaleString('en-IN')}` : 'an amount';
 }
 
+/** When she paid (Date, Firestore Timestamp or ISO); now for old records without it. Pure. */
+function paidDate(payment) {
+  const v = payment?.paidAt;
+  const d = typeof v?.toDate === 'function' ? v.toDate() : new Date(v || NaN);
+  return Number.isFinite(d.getTime()) ? d : new Date();
+}
+
 function istStamp(d) {
   return new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 16).replace('T', ' ') + ' IST';
 }
@@ -117,7 +124,7 @@ async function syncPaymentToZoho(db, payment, deps = defaultDeps()) {
     if (registration && to && deps.setLeadSource && lead?.Lead_Source !== APP_SOURCE) {
       await deps.setLeadSource(leadId, APP_SOURCE).catch((e) => console.warn('Lead Source not set', e.message));
     }
-    const note = paymentNote({ ...payment, from, to, at: new Date() });
+    const note = paymentNote({ ...payment, from, to, at: paidDate(payment) });
     await deps.addNote(leadId, note.title, note.content).catch((e) => console.warn('payment note failed', e.message));
     await ref.set(
       { zohoSyncedAt: new Date(), zohoLeadId: String(leadId), zohoStatusFrom: from || null, zohoStatusTo: to || null, zohoError: null },
@@ -173,7 +180,7 @@ async function retryFailedPaymentSyncs(db, deps = defaultDeps(), limit = 20) {
     await doc.ref.set({ zohoTries: (p.zohoTries || 0) + 1 }, { merge: true });
     const res = await syncPaymentToZoho(
       db,
-      { kind: p.kind || 'balance', uid: p.uid || null, phone: p.phone || null, mcStart: p.mcStart || null, programId: p.programId || 'lep', paymentId: doc.id, orderId: p.orderId, amountPaise: p.amountPaise, testMode: Boolean(p.testMode) },
+      { kind: p.kind || 'balance', uid: p.uid || null, phone: p.phone || null, mcStart: p.mcStart || null, paidAt: p.paidAt || p.verifiedAt || null, programId: p.programId || 'lep', paymentId: doc.id, orderId: p.orderId, amountPaise: p.amountPaise, testMode: Boolean(p.testMode) },
       deps
     );
     if (res.ok) fixed += 1;
@@ -189,7 +196,7 @@ async function retryFailedPaymentSyncs(db, deps = defaultDeps(), limit = 20) {
  */
 function transitionData(fields, lead, payment) {
   const data = {};
-  const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  const today = new Date(paidDate(payment).getTime() + 330 * 60000).toISOString().slice(0, 10);
   for (const f of fields || []) {
     const key = f.api_name;
     // A step that asks for a Note (CX steps "Notes", mandatory): say what was paid.

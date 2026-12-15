@@ -45,7 +45,7 @@ async function runCmsListAppPayments(db, request) {
       return {
         paymentId: p.id,
         orderId: p.orderId || '',
-        at: ms(p.verifiedAt),
+        at: ms(p.paidAt) || ms(p.verifiedAt),
         programId: p.programId || '',
         amount: Math.round(Number(p.amountPaise || 0) / 100),
         test: Boolean(p.testMode),
@@ -79,7 +79,7 @@ async function runCmsRetryPaymentZoho(db, request, deps) {
   const { syncPaymentToZoho } = require('./paymentZohoSync');
   const res = await syncPaymentToZoho(
     db,
-    { kind: p.kind || 'balance', uid: p.uid || null, phone: p.phone || null, mcStart: p.mcStart || null, programId: p.programId || 'lep', paymentId, orderId: p.orderId, amountPaise: p.amountPaise, testMode: Boolean(p.testMode) },
+    { kind: p.kind || 'balance', uid: p.uid || null, phone: p.phone || null, mcStart: p.mcStart || null, paidAt: p.paidAt || p.verifiedAt || null, programId: p.programId || 'lep', paymentId, orderId: p.orderId, amountPaise: p.amountPaise, testMode: Boolean(p.testMode) },
     deps
   );
   return res.ok ? { ok: true, to: res.to || '', from: res.from || '' } : { ok: false, reason: res.reason };
