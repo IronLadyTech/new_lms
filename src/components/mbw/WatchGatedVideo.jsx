@@ -20,7 +20,7 @@ export function youtubeVideoId(url) {
    * the wrong player. Checking HLS first closes that off.
    */
   if (!url || isHls(url)) return null;
-  const match = url.match(/(?:youtu\.be\/|v=|embed\/)([\w-]+)/);
+  const match = url.match(/(?:youtu\.be\/|v=|embed\/|\/live\/)([\w-]+)/);
   return match ? match[1] : null;
 }
 

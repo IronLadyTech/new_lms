@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ERRC_COLUMNS, createErrcRows } from '../../../data/errcTemplate';
+import { ERRC_COLUMNS, createErrcRows, errcProblem } from '../../../data/errcTemplate';
 
 export default function ErrcTableEditor({ task, submission, canSubmit, onSave }) {
   const [rows, setRows] = useState(() => submission?.templateData?.rows || createErrcRows());
   const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState('');
 
   useEffect(() => {
     if (submission?.templateData?.rows?.length) {
@@ -14,10 +15,14 @@ export default function ErrcTableEditor({ task, submission, canSubmit, onSave })
   }, [task.id, submission?.templateData]);
 
   const updateCell = (rowIdx, col, value) => {
+    setProblem('');
     setRows((prev) => prev.map((r, i) => (i === rowIdx ? { ...r, [col]: value } : r)));
   };
 
   const handleSave = async () => {
+    const missing = errcProblem(rows);
+    setProblem(missing);
+    if (missing) return;
     setSaving(true);
     try {
       await onSave({ templateId: 'errc', rows });
@@ -33,7 +38,15 @@ export default function ErrcTableEditor({ task, submission, canSubmit, onSave })
       <div className="mbw-errc__cards">
         {rows.map((row, rowIdx) => (
           <div key={rowIdx} className="mbw-errc-card">
-            <p className="mbw-errc-card__task">{row.activity || `Task ${rowIdx + 1}`}</p>
+            <label className="mbw-errc-card__task">
+              <span>Task {rowIdx + 1}</span>
+              <input
+                type="text"
+                value={row.activity || ''}
+                onChange={(e) => updateCell(rowIdx, 'activity', e.target.value)}
+                placeholder="Type one of your tasks"
+              />
+            </label>
             {ERRC_COLUMNS.map((col) => (
               <label key={col} className="mbw-errc-card__field">
                 <span>{col}</span>
@@ -63,7 +76,13 @@ export default function ErrcTableEditor({ task, submission, canSubmit, onSave })
             {rows.map((row, rowIdx) => (
               <tr key={rowIdx}>
                 <th scope="row" className="mbw-errc__task-label">
-                  {row.activity || `Task ${rowIdx + 1}`}
+                  <textarea
+                    rows={3}
+                    value={row.activity || ''}
+                    onChange={(e) => updateCell(rowIdx, 'activity', e.target.value)}
+                    placeholder="Type one of your tasks"
+                    aria-label={`Task ${rowIdx + 1} name`}
+                  />
                 </th>
                 {ERRC_COLUMNS.map((col) => (
                   <td key={col}>
@@ -81,6 +100,12 @@ export default function ErrcTableEditor({ task, submission, canSubmit, onSave })
           </tbody>
         </table>
       </div>
+
+      {problem ? (
+        <p className="mbw-errc__problem" role="alert">
+          {problem}
+        </p>
+      ) : null}
 
       <div className="mbw-submission__actions">
         <button

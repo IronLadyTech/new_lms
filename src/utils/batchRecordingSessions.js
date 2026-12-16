@@ -25,6 +25,7 @@ export function getBatchRecordingSessions(program, phaseId) {
       id: t.id,
       title: t.title,
       week: t.week || '',
+      hasStandardVideo: Boolean(t.videoUrl),
     }));
 }
 

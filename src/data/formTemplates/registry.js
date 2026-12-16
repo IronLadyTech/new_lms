@@ -1,5 +1,5 @@
 import { DELTA_COLUMNS, DELTA_TIMELINES, DELTA_TEMPLATE_ID } from '../deltaTableTemplate';
-import { ERRC_COLUMNS, ERRC_DEFAULT_TASKS } from '../errcTemplate';
+import { ERRC_COLUMNS, ERRC_ROW_COUNT } from '../errcTemplate';
 import {
   BRAND_VIDEO_SCRIPT_WIZARD,
   BRAND_VIDEO_TASK_HEADLINE,
@@ -502,7 +502,9 @@ export const FORM_TEMPLATES = {
   [TEMPLATE_IDS.ERRC]: {
     type: 'grid',
     rowKey: 'activity',
-    rowLabels: ERRC_DEFAULT_TASKS,
+    // Blank on purpose: the learner types her own tasks.
+    rowCount: ERRC_ROW_COUNT,
+    rowLabel: () => '',
     columns: ERRC_COLUMNS.map((col) => ({ key: col, label: col })),
   },
   [TEMPLATE_IDS.SUPER_POWER]: {

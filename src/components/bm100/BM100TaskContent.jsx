@@ -34,6 +34,7 @@ import TaskTemplateDownloads from '../submissions/TaskTemplateDownloads';
 import LearnerReviewFeedback from '../submissions/LearnerReviewFeedback';
 import LearnerSubmissionPreview from '../submissions/LearnerSubmissionPreview';
 import { useLessonAsset } from '../../hooks/useLessonAsset';
+import { sessionRecording } from '../../utils/sessionRecording';
 import LessonDocument from '../lessons/LessonDocument';
 import LessonPlayerBar from '../lessons/LessonPlayerBar';
 import { taskActionLabel } from '../lessons/lessonContext';
@@ -410,7 +411,8 @@ export default function BM100TaskContent({
   const hasCourseTab = Boolean(courseContent);
 
   const locked = status === SUBMISSION_STATUS.LOCKED;
-  const playableVideoUrl = String(lessonAsset.url || '').trim();
+  const recording = sessionRecording(task, lessonAsset);
+  const playableVideoUrl = recording.kind === 'player' ? recording.url : '';
   const showVideo = Boolean(playableVideoUrl);
   /*
    * In LEP the handouts live in the course content list beside the lesson, as a
@@ -490,6 +492,27 @@ export default function BM100TaskContent({
         onProgress={(pct) => onWatchProgress(task.id, pct)}
         onComplete={handleWatchComplete}
       />
+    ) : null;
+
+  // 100BM: a recording that opens elsewhere (Zoom, Drive), or a place kept for one CX has not added yet.
+  const recordingNote =
+    !locked && (recording.kind === 'link' || recording.kind === 'placeholder') ? (
+      <section className="session-recording-note" aria-label="Session recording">
+        <PlayCircle size={28} aria-hidden="true" />
+        <div className="session-recording-note__body">
+          <h2 className="session-recording-note__title">Session recording</h2>
+          <p>
+            {recording.kind === 'link'
+              ? 'Watch it first, or start the task below.'
+              : 'The recording will appear here once it is added. You can start the task now.'}
+          </p>
+        </div>
+        {recording.kind === 'link' ? (
+          <a className="btn btn-primary" href={recording.url} target="_blank" rel="noopener noreferrer">
+            Watch session
+          </a>
+        ) : null}
+      </section>
     ) : null;
 
   /*
@@ -693,6 +716,7 @@ export default function BM100TaskContent({
   const lessonMedia = (
     <>
       {videoBlock}
+      {recordingNote}
       {documentBlock ? (
         <div className="lesson-document-stage" ref={stageRef}>
           {documentBlock}
@@ -1028,6 +1052,7 @@ export default function BM100TaskContent({
 
       {locked && lockedAlert}
       {videoBlock}
+      {recordingNote}
       {documentBlock}
 
       {!locked && (

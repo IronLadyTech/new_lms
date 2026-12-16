@@ -152,14 +152,17 @@ function resolveLessonAsset(profile, taskId, now = new Date(), media = null) {
   if (!id) return { ok: false, reason: 'missing-task-id' };
 
   const asset = LESSON_ASSETS[id] || null;
-  const program = asset?.program || media?.program || null;
+  const known = asset?.program || media?.program || null;
+  const program = known || (media ? programForTaskId(id) : null);
   // Deliberately the same answer as an unentitled lookup would give for a real
   // lesson: probing ids should not reveal which ones exist.
   if (!program) return { ok: false, reason: 'not-found' };
 
   // A stored document may raise the requirement for a lesson the code map
   // treats as free, but must not lower one it treats as paid.
-  const requiresPaid = Boolean(asset?.requiresPaid) || Boolean(media?.requiresPaid);
+  const requiresPaid = Boolean(asset?.requiresPaid) || Boolean(media?.requiresPaid)
+    // A batch recording that states no rule of its own is a paid session.
+    || !known;
 
   if (requiresPaid) {
     const decision = paidContentDecision(profile, program, now);
@@ -178,11 +181,25 @@ function resolveLessonAsset(profile, taskId, now = new Date(), media = null) {
   return { ok: true, url, program, gated: requiresPaid, source };
 }
 
+/**
+ * The programme a task id belongs to. A session recording CX files on a batch
+ * carries only a URL, and most sessions are not in the code map, so without
+ * this the recording was saved but answered as "not found" for every learner.
+ */
+function programForTaskId(taskId) {
+  const id = String(taskId || '');
+  if (/^bm100-/.test(id)) return '100bm';
+  if (/^mbw-/.test(id)) return 'mbw';
+  if (/^lep-/.test(id)) return 'lep';
+  return null;
+}
+
 module.exports = {
   LESSON_ASSETS,
   LESSON_MEDIA,
   lessonMediaDocId,
   knownAssetIds,
   pickUrl,
+  programForTaskId,
   resolveLessonAsset,
 };

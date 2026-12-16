@@ -441,7 +441,11 @@ export default function BatchRecordingsPanel({ batch, program, userId, onChange 
         <div className="cx-recording-item__body">
           {session.week && <span className="muted cx-recording-item__week">{session.week}</span>}
           <strong>{session.title}</strong>
-          <span className="muted">No recording yet</span>
+          <span className="muted">
+            {session.hasStandardVideo
+              ? 'Shows the standard recording. Add a link to use this batch’s own.'
+              : 'No recording yet. Learners see “Recording will appear here”.'}
+          </span>
         </div>
         <div className="cx-recording-item__actions">
           <button
@@ -536,7 +540,7 @@ export default function BatchRecordingsPanel({ batch, program, userId, onChange 
       </div>
       <p className="muted cx-recording-hint">
         {useSessionSlots
-          ? 'Paste an unlisted YouTube (or Drive / Zoom) link under the correct session within each phase. Only learners in this batch will see these videos.'
+          ? 'Paste an unlisted YouTube (or Drive / Zoom) link under the correct session within each phase. It shows on that task in the LMS and in the app, only for learners in this batch.'
           : 'Paste an unlisted YouTube (or Drive / Zoom) link under the correct phase for this batch. Only learners in this batch will see these videos.'}
       </p>
 
