@@ -239,6 +239,21 @@ describe('asset gate · permanent links and per-batch uploads together', () => {
     expect(lowered.ok).toBe(false);
   });
 
+  it('serves a batch recording CX filed for a session that is not in the code map', () => {
+    // What index.js builds from groups/{batch}/recordings/session_{taskId}: a URL and nothing else.
+    const filed = { byBatch: { [AUG]: 'https://youtu.be/politics' } };
+    const r = resolveLessonAsset(inBatch(AUG), 'mbw-filed-by-cx', new Date(), filed);
+    expect(r).toMatchObject({ ok: true, program: 'mbw', gated: true, url: 'https://youtu.be/politics' });
+
+    const unpaid = resolveLessonAsset(inBatch(AUG, 'register'), 'mbw-filed-by-cx', new Date(), filed);
+    expect(unpaid.ok).toBe(false);
+    expect(JSON.stringify(unpaid)).not.toContain('politics');
+
+    // Another programme's learner, and an id of no programme, get nothing.
+    expect(resolveLessonAsset(inBatch(AUG), 'bm100-politics-pre', new Date(), filed).ok).toBe(false);
+    expect(resolveLessonAsset(inBatch(AUG), 'something-else', new Date(), filed).reason).toBe('not-found');
+  });
+
   it('ignores a batch name with stray whitespace rather than missing the match', () => {
     const r = resolveLessonAsset(inBatch(`  ${AUG}  `), PAID_ASSET_ID, new Date(), media);
     expect(r.url).toBe('https://example.test/august.mp4');
