@@ -71,6 +71,13 @@ function HomeRoute() {
   return isGuest ? <Home /> : <HomeNext />;
 }
 
+/* The old Calendar address (Home's dates, notifications, bookmarks) opens the new
+   Schedule on the same date. Guests keep the old page: it tells them to sign in. */
+function CalendarRoute() {
+  const { isGuest } = useAuth();
+  return isGuest ? <Calendar /> : <MovedTo to="/app/schedule" />;
+}
+
 export default function App() {
   return (
     <Suspense fallback={<RouteFallback />}>
@@ -111,7 +118,9 @@ export default function App() {
           <Route path="browse" element={<HomeNext view="browse" />} />
           <Route path="dashboard" element={<Navigate to="/app/home" replace />} />
           <Route path="progress" element={<HomeNext view="progress" />} />
-          <Route path="calendar" element={<Calendar />} />
+          <Route path="calendar" element={<CalendarRoute />} />
+          {/* The previous Calendar, kept for a quick fallback. */}
+          <Route path="calendar-old" element={<Calendar />} />
           {/* Wrapped at the route so every return path inside the page — the
               guest branch included — gets the same chrome. */}
           <Route

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import StitchShell from './StitchShell';
 import { buildGoogleCalendarUrl, normalizeEventLink } from '../../utils/eventLinks';
 import '../../styles/stitchSchedule.css';
@@ -75,6 +76,13 @@ function whenLabel(d, now) {
   return days <= 14 ? `in ${days} days` : null;
 }
 
+/** `?date=2026-12-01` -> that day, or null when it is missing or not a real date. */
+export function dayFromParam(value) {
+  const [, y, m, d] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '') || [];
+  const day = y ? new Date(Number(y), Number(m) - 1, Number(d)) : null;
+  return day && day.getMonth() === Number(m) - 1 ? day : null;
+}
+
 /** Dashboard event -> the shape this page is built around. */
 function toSession(ev) {
   const [y, m, d] = String(ev?.date || '')
@@ -101,6 +109,7 @@ function toSession(ev) {
     end,
     prog: PROGRAMS[ev.program] ? ev.program : 'mbw',
     kind: TYPE_LABEL[ev.type] || TYPE_LABEL.general,
+    batchName: ev.batchName || '',
     joinUrl: normalizeEventLink(ev.linkUrl),
     /* Forward-compatible: nothing writes this yet, so the button stays hidden
        rather than pointing at a link that does not exist. */
@@ -145,15 +154,31 @@ export default function StitchSchedule({ data, events = [], onLogout }) {
   );
 
   const [tick, setTick] = useState(0); // re-render so the countdown stays true
-  const [viewY, setViewY] = useState(now0.getFullYear());
-  const [viewM, setViewM] = useState(now0.getMonth());
-  const [selected, setSelected] = useState(null);
+  /* A date or session tapped on Home arrives as ?date=…&event=…: open on it. */
+  const [params] = useSearchParams();
+  const dateParam = params.get('date');
+  const focusId = params.get('event');
+  const asked = dayFromParam(dateParam);
+  const [viewY, setViewY] = useState((asked || now0).getFullYear());
+  const [viewM, setViewM] = useState((asked || now0).getMonth());
+  const [selected, setSelected] = useState(asked);
   const [active, setActive] = useState({ lep: true, bm100: true, mbw: true });
 
   useEffect(() => {
     const t = setInterval(() => setTick((n) => n + 1), 30000);
     return () => clearInterval(t);
   }, []);
+
+  useEffect(() => {
+    const day = dayFromParam(dateParam);
+    if (!day) return;
+    setViewY(day.getFullYear());
+    setViewM(day.getMonth());
+    setSelected(day);
+    /* On a phone the list sits below the month, so bring it into view. */
+    const row = focusId && document.getElementById(`session-${focusId}`);
+    (row || document.getElementById('schedule-list'))?.scrollIntoView({ block: 'nearest' });
+  }, [dateParam, focusId]);
 
   const now = new Date();
   const visible = useMemo(() => all.filter((s) => active[s.prog]), [all, active, tick]);
@@ -405,7 +430,7 @@ export default function StitchSchedule({ data, events = [], onLogout }) {
             </section>
 
             {/* ---------- list ---------- */}
-            <section className="card list">
+            <section className="card list" id="schedule-list">
               <div className="list-head">
                 <span className="list-t">
                   {selected ? dateLabel(selected) : `${MONTHS[viewM]} ${viewY}`}
@@ -445,7 +470,11 @@ export default function StitchSchedule({ data, events = [], onLogout }) {
                     const soon = rel?.startsWith('in ') && parseInt(rel.slice(3), 10) <= 3;
 
                     return (
-                      <div key={s.id} className={`row${past ? ' past' : ''}`}>
+                      <div
+                        key={s.id}
+                        id={`session-${s.id}`}
+                        className={`row${past ? ' past' : ''}${s.id === focusId ? ' focus' : ''}`}
+                      >
                         <div className="row-time">
                           {hhmm(s.start)}–{hhmm(s.end)}
                           <small>{dateLabel(s.start)}</small>
@@ -459,6 +488,12 @@ export default function StitchSchedule({ data, events = [], onLogout }) {
                             </span>
                             <span className="sep">·</span>
                             <span>{s.kind}</span>
+                            {s.batchName && (
+                              <>
+                                <span className="sep">·</span>
+                                <span>{s.batchName}</span>
+                              </>
+                            )}
                             {live && (
                               <>
                                 <span className="sep">·</span>
@@ -474,6 +509,9 @@ export default function StitchSchedule({ data, events = [], onLogout }) {
                               </>
                             )}
                           </p>
+                          {selected && s.raw.description && (
+                            <p className="row-d">{s.raw.description}</p>
+                          )}
                         </div>
                         <div className="row-a">
                           {past ? (

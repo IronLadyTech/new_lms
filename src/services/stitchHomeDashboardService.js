@@ -479,8 +479,9 @@ function buildCalendarAndEvents(visibleEvents, profile) {
       /* Carried for the Google Calendar link, which puts it in the invite body
          along with the joining link. */
       description: ev.description || '',
-      /* One deep link per event, the same one the calendar page understands. */
-      href: `/app/calendar?date=${encodeURIComponent(ev.date)}&event=${encodeURIComponent(ev.id)}`,
+      batchName: ev.batchName || '',
+      /* One deep link per event, the same one the schedule page understands. */
+      href: `/app/schedule?date=${encodeURIComponent(ev.date)}&event=${encodeURIComponent(ev.id)}`,
     }));
 
   return {

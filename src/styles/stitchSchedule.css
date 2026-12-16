@@ -649,6 +649,21 @@
   color: var(--ink-2);
 }
 
+.il-schedule .row-d {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* The session she tapped on Home. */
+.il-schedule .row.focus {
+  background: color-mix(in srgb, var(--red-deep) 7%, transparent);
+  border-radius: var(--r-tile);
+}
+
 .il-schedule .prog {
   display: flex;
   align-items: center;

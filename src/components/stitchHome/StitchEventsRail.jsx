@@ -219,7 +219,7 @@ export default function StitchEventsRail({ calendar, events, activity }) {
     <aside className="sh-rail">
       <div className="sh-rail-head">
         <h2 className="sh-rail-heading">Events</h2>
-        <a className="sh-rail-link" href="/app/calendar">
+        <a className="sh-rail-link" href="/app/schedule">
           View all <ChevronRight size={10} strokeWidth={2} aria-hidden />
         </a>
       </div>
@@ -283,7 +283,7 @@ export default function StitchEventsRail({ calendar, events, activity }) {
                     <a
                       key={cell.key}
                       className={cls}
-                      href={`/app/calendar?date=${encodeURIComponent(cell.iso)}`}
+                      href={`/app/schedule?date=${encodeURIComponent(cell.iso)}`}
                       aria-label={`${cell.day} ${monthLabel} ${viewYear} — ${summary}`}
                     >
                       {inner}
@@ -336,7 +336,7 @@ export default function StitchEventsRail({ calendar, events, activity }) {
                  */
                 <div key={ev.id} className="sh-event">
                   <div className={`sh-dot sh-dot--lg sh-dot--${ev.program}`} />
-                  <a className="sh-event__main" href={ev.href || '/app/calendar'}>
+                  <a className="sh-event__main" href={ev.href || '/app/schedule'}>
                     <div className="sh-event__title">{ev.title}</div>
                     <div className="sh-event__date">
                       {ev.dateLabel}
