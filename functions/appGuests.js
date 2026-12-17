@@ -204,6 +204,39 @@ async function runRegisterAppGuest(db, deps, data = {}) {
   return { ok: true, passNo };
 }
 
+/** What a guest may write about herself on her profile page, and the longest answer kept. */
+const PROFILE_FIELDS = { city: 40, work: 60, experience: 40, next: 60, goal: 160 };
+
+/**
+ * Her profile answers for the CMS guest list. Only the answers sent are touched; an empty one
+ * is removed. An empty name is ignored: her bookings and receipts need the last one she gave.
+ */
+function profilePatch(sent) {
+  const given = sent && typeof sent === 'object' ? sent : {};
+  const clean = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+  const profile = {};
+  for (const [field, max] of Object.entries(PROFILE_FIELDS))
+    if (Object.hasOwn(given, field)) profile[field] = clean(given[field], max) || FieldValue.delete();
+  const name = clean(given.name, 80);
+  return {
+    ...(name ? { name } : {}),
+    ...(Object.keys(profile).length ? { profile, profileUpdatedAt: new Date() } : {}),
+  };
+}
+
+/**
+ * She saved answers on her profile page. Only for known guests. Nothing about her is sent
+ * back: the phone only learns that it was saved.
+ */
+async function runSaveGuestProfile(db, data = {}) {
+  const key = phoneKey(data.phone);
+  if (key.length !== 10) return { ok: false };
+  const ref = db.collection(COLLECTION).doc(key);
+  if (!(await ref.get()).exists) return { ok: false };
+  await ref.set({ ...profilePatch(data.profile), updatedAt: new Date() }, { merge: true });
+  return { ok: true, saved: true };
+}
+
 /**
  * Guest activity: app opened, challenge opened or finished. Only for known guests.
  * On an app open, a guest whose number is still not in Zoho gets her Lead then (e.g. the
@@ -244,6 +277,8 @@ module.exports = {
   recordGuestVisit,
   runRegisterAppGuest,
   runTrackAppGuest,
+  profilePatch,
+  runSaveGuestProfile,
   createGuestLead,
   needsLead,
   APP_LEAD_SOURCE,

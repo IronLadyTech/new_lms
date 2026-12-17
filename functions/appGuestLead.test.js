@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { runRegisterAppGuest, runTrackAppGuest, needsLead } from './appGuests.js';
+import { runRegisterAppGuest, runTrackAppGuest, needsLead, profilePatch, runSaveGuestProfile } from './appGuests.js';
 
 /** A number not in Zoho opens the app: Zoho gets a Lead with Lead Source "App". */
 function fakeDb(guest) {
@@ -58,5 +58,30 @@ describe('guest not in Zoho', () => {
     const now = Date.now();
     expect(needsLead({ leadTriedAt: new Date(now - 3600e3) }, z, now)).toBe(false);
     expect(needsLead({ leadTriedAt: new Date(now - 25 * 3600e3) }, z, now)).toBe(true);
+  });
+});
+
+describe('guest profile for the CMS', () => {
+  it('saves only the known answers, trimmed and cut, and returns nothing about her', async () => {
+    const db = fakeDb(recent);
+    const res = await runSaveGuestProfile(db, { phone: '9876543210', profile: { name: ' Priya  Sharma ', city: 'Pune', goal: 'x'.repeat(500), tier: 'mc', work: { a: 1 } } });
+    expect(res).toEqual({ ok: true, saved: true });
+    expect(db.store.guest.name).toBe('Priya Sharma');
+    expect(db.store.guest.profile.city).toBe('Pune');
+    expect(db.store.guest.profile.goal).toHaveLength(160);
+    expect(db.store.guest.profile.tier).toBeUndefined();
+    expect(db.store.guest.tier).toBeUndefined();
+  });
+  it('an answer not sent is not touched; a cleared one is removed; an empty name is ignored', () => {
+    const p = profilePatch({ city: '', name: '' });
+    expect(Object.keys(p.profile)).toEqual(['city']);
+    expect(p.profile.city.constructor.name).toMatch(/Transform|Delete/);
+    expect(p.name).toBeUndefined();
+    expect(profilePatch(null)).toEqual({});
+  });
+  it('a number that is not a guest is not created', async () => {
+    const db = fakeDb(null);
+    expect(await runSaveGuestProfile(db, { phone: '9876543210', profile: { city: 'Pune' } })).toEqual({ ok: false });
+    expect(db.store.guest).toBe(null);
   });
 });

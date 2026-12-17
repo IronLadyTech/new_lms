@@ -1347,6 +1347,24 @@ exports.trackAppGuest = onCall({ region: 'us-central1', invoker: 'public' }, asy
   return runTrackAppGuest(db, request.data || {}, { createLead: zoho.isConfigured() ? zoho.createLead : null, searchLeadsByPhone: zoho.searchLeadsByPhone });
 });
 
+/** Guest profile page answers, for CMS > App guests. */
+exports.saveAppGuestProfile = onCall({ region: 'us-central1', invoker: 'public' }, async (request) => {
+  const { runSaveGuestProfile } = require('./appGuests');
+  return runSaveGuestProfile(db, request.data || {});
+});
+
+/** App usage: time on each page and main buttons tapped. Guests send their number; learners are signed in. */
+exports.trackAppUsage = onCall({ region: 'us-central1', invoker: 'public' }, async (request) => {
+  const { runTrackAppUsage } = require('./appUsage');
+  return runTrackAppUsage(db, request);
+});
+
+/** Mobile staff CMS — App usage page. */
+exports.cmsAppUsage = onCall({ region: 'us-central1', timeoutSeconds: 60 }, async (request) => {
+  const { runCmsAppUsage } = require('./appUsage');
+  return runCmsAppUsage(db, request);
+});
+
 /** First-login welcome — city / domain / B-HAG on profile (+ Zoho Lead when mapped). */
 exports.updateMyWelcomeProfile = onCall(
   { timeoutSeconds: 120, memory: '256MiB' },
